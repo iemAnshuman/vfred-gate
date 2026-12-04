@@ -61,3 +61,9 @@ The label has three values: `inside_envelope`, `outside_envelope`, `not_assessed
 No push, release or post without Anshuman's explicit permission for that action, after the Claude review loop.
 
 Status: owned (delegated to Claude, 16 Nov 2026)
+
+## D12. Ledger work after the freeze
+
+On 4 Dec 2026 Anshuman chose "Also more ledger work" when he asked to complete the project. The frozen ledger stays as recorded (D4). New evidence goes to `evidence/post-freeze/` and to ADR 0004 with status "proposed". The new points count only when Anshuman accepts ADR 0004.
+
+Status: proposed (Anshuman decides on ADR 0004)

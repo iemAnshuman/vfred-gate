@@ -133,6 +133,10 @@ The name comes from the RISC-V Vector instruction `vfredusum.vs`. It sums a vect
 - A sensitivity-ranked canary set of 10 prompts caught all 5 holdout failures of a `-ffp-contract=fast` build.
 - A ddmin search reduced 9 candidate source files to one (`ggml-cpu/ops.cpp`) that restores bit-identical output.
 - On the same board type (`sven1`), a full llama.cpp build with ggml's T-Head vector kernels (`-DGGML_XTHEADVECTOR=ON`) changes 3 of 8 answers against a scalar `rv64gc` build on a Q4_K_M model. `vfg compare` localises the first difference to the first `MUL_MAT` that uses a T-Head kernel (Q6_K weight); see Result 5 of [the write-up](docs/findings/2026-11-same-build-different-answers.md). This run came after the research record was frozen, so it adds no ledger points.
+- A one-byte patch of the board probe confirms the mechanism: with the unordered instruction replaced by the ordered one, 0 of 20,000 arrays differ; the reverse patch makes the ordered path differ from the scalar sum on 13,269.
+- A full llama.cpp build with ggml's RVV 1.0 kernels (cross-compiled with GCC 14) runs the model under QEMU 8.2.2: three bit-identical runs, and the same binary stops with SIGILL when the vector unit is off. It picks a different first token than the scalar build. The scalar binary gives the same logits bits under QEMU and on `sven1`.
+
+The last two results are proposed for the ledger in [ADR 0004](docs/adr/0004-post-freeze-rvv-evidence.md) and count only after the owner accepts it.
 
 The full research record, with its 100-point ledger and limitations, is in [docs/research](docs/research/index.md).
 
