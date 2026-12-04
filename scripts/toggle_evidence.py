@@ -60,6 +60,16 @@ def main():
         for pos, old, new in re.findall(r"^ *(\d+) +(\d+) +(\d+)$", text, re.M)
     ]
 
+    # Each patch must change only the top byte (offset + 3) of its little-endian site word.
+    unordered, ordered = int(sites.group(1), 16), int(sites.group(2), 16)
+    expected = {
+        "probe-u2o": {"file_offset": unordered + 3, "old": "0x06", "new": "0x0e"},
+        "probe-o2u": {"file_offset": ordered + 3, "old": "0x0e", "new": "0x06"},
+    }
+    if sorted(patches, key=lambda p: p["file_offset"]) != sorted(expected.values(), key=lambda p: p["file_offset"]):
+        raise RuntimeError(f"unexpected patch bytes: {patches}")
+    patches_by_binary = expected
+
     runs = {}
     for binary in ("probe", "probe-u2o", "probe-o2u"):
         reps = re.findall(rf"^{binary} rep\d exit=(\d+) ([0-9a-f]{{64}})$", text, re.M)
@@ -90,11 +100,11 @@ def main():
         "static_sites": {
             "unordered_word": "0x061191d7 (th.vfredsum.vs v3, v1, v3)",
             "ordered_word": "0x0e1191d7 (th.vfredosum.vs v3, v1, v3)",
-            "unordered_file_offset": int(sites.group(1), 16),
-            "ordered_file_offset": int(sites.group(2), 16),
+            "unordered_file_offset": unordered,
+            "ordered_file_offset": ordered,
             "one_occurrence_each": True,  # toggle.sh asserts this before it patches
         },
-        "patches": {"probe-u2o": patches[0], "probe-o2u": patches[1]},
+        "patches": patches_by_binary,
         "dynamic_executions_per_site_per_run": site_executions(),
         "runs": runs,
     }

@@ -12,7 +12,8 @@ set -eu
 ulimit -c 0
 src=${SLURM_SUBMIT_DIR:?}
 dir=$(mktemp -d "$HOME/vfg-toggle-XXXXXX")
-cp "$src/probe.c" "$src/reduce.S" "$dir/" && cd "$dir"
+cp "$src/probe.c" "$src/reduce.S" "$dir/"
+cd "$dir"
 echo "dir=$dir"; echo "SLURM_JOB_ID=$SLURM_JOB_ID"; uname -n
 gcc --version | head -1
 gcc -O2 probe.c reduce.S -o probe
@@ -33,5 +34,5 @@ for bin in probe probe-u2o probe-o2u; do
     out=$(timeout 30 ./$bin) && code=0 || code=$?
     echo "$bin rep$rep exit=$code $(printf '%s\n' "$out" | sha256sum | cut -d' ' -f1)"
   done
-  printf '%s\n' "$out" | grep -E '^(fixed|trials)'
+  printf '%s\n' "$out" | grep -E '^(fixed|trials)' || true
 done

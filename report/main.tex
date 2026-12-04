@@ -195,7 +195,7 @@ O6 & Do the components transfer to a second runtime? & Not attempted \\
 \end{table}
 
 \section{Timeline}
-The work ran from September to December 2026: implementation plan, reduction fixtures and synopsis (September), SRS (5 October), midterm evidence with 51 of 100 ledger points (1 October), research completion with 75 points (12 November), the product release v1.0.0 (21 November), and the RISC-V follow-up runs in this report (December).
+The work ran from September to December 2026: synopsis (September), implementation and midterm evidence with 51 of 100 ledger points (from 1 October), SRS (5 October), research completion with 75 points (12 November), the product release v1.0.0 (21 November), and the RISC-V follow-up runs in this report (December).
 
 \chapter{System Analysis}
 \section{Existing Systems}
@@ -330,14 +330,14 @@ T-Head vector kernels on, \code{sven1}, Q4\_K\_M & 3/8 & First \code{MUL\_MAT} w
 \end{tabularx}
 \end{table}
 
-On x86 and RISC-V the first differing tensor is the same: \code{Qcur-0}. A numpy emulation of the three Q8\_0 dot-product kernels (generic scalar, AVX2 and NEON) reproduces each platform's \code{Qcur-0} capture on all 960 values. Each kernel adds the same exact integer block sums in a different floating-point order, so each result is a valid rounding of the same products.
+In the cross-machine comparison with default builds, the first differing tensor on x86, on ARM Linux and on the scalar RISC-V build is \code{Qcur-0}. A numpy emulation of the three Q8\_0 dot-product kernels (generic scalar, AVX2 and NEON) reproduces each platform's \code{Qcur-0} capture on all 960 values. Each kernel adds the same exact integer block sums in a different floating-point order, so each result is a valid rounding of the same products. Later kernels, such as the F32 attention dot product on x86, add further differences, so the Q8\_0 kernel does not explain the whole token-level pattern.
 
 \section{RISC-V Vector Reductions}
 \textbf{Board mechanism.} On \code{sven0} (RVV 0.7.1), the ordered reduction equals the scalar left fold on 20,000 of 20,000 random arrays, and the unordered reduction differs from it on 13,269, identical over five repetitions. All 300 dumped small-array results lie inside the computed legal-tree envelope.
 
 \textbf{Site toggle.} Each reduction instruction occurs once in the probe binary. Replacing the unordered word with the ordered word (one byte) removes all 13,269 differences; the reverse patch makes the ordered path equal the scalar sum on only 6,731 arrays ($= 20{,}000 - 13{,}269$). Each site runs 170,839 times per probe run. QEMU, by contrast, returns identical results for both instructions on 20,000 arrays, so emulation cannot show the effect.
 
-\textbf{Full model on RVV 1.0.} No RVV 1.0 board was available, so we cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options (10,538 vector instructions, 34 of them \code{vfredusum.vs}) and ran the Q8\_0 model under QEMU 8.2.2 with VLEN 256. The run completes, every selected token equals the argmax of its logits, three repetitions give identical bits, and the same binary stops with an illegal-instruction signal when the vector unit is off. The RVV 1.0 build chooses a different first token than the scalar build on the test prompt, and VLEN 128 changes the logit bits but not the tokens. As a fidelity control, the scalar binary gives bit-identical logits under QEMU and on the \code{sven1} board. In our probe QEMU returned the same result for both reductions, so this run shows that the model runs on RVV 1.0 code, not how an RVV 1.0 board behaves.
+\textbf{Full model on RVV 1.0.} No RVV 1.0 board was available, so we cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options (10,538 vector instructions, 34 of them \code{vfredusum.vs}) and ran the Q8\_0 model under QEMU 8.2.2 with VLEN 256. The run completes, every selected token equals the argmax of its logits, three repetitions give identical bits, and with the vector unit off (Zfh still on) the same binary stops with an illegal-instruction signal at the first vector instruction it executes, a \code{vsetvli} in \code{ggml\_cpu\_init}. The RVV 1.0 build chooses a different first token than the scalar build on the test prompt, and VLEN 128 changes the logit bits but not the tokens. As a fidelity control, the scalar binary gives bit-identical logits under QEMU and on the \code{sven1} board. In our probe QEMU returned the same result for both reductions, so this run shows that the model runs on RVV 1.0 code, not how an RVV 1.0 board behaves.
 
 \textbf{Canary and hardening.} A canary set of 10 prompts, chosen by a rule frozen before the holdout ran, caught all 5 holdout failures of the \code{-ffp-contract=fast} build (recall 1.0, Wilson 95\% interval 0.566--1.0, precision 0.5). A ddmin search~\cite{ddmin} reduced 9 candidate source files to one (\code{ggml-cpu/ops.cpp}) whose strict compilation restores bit-identical output on 32 prompts and 320 executions.
 
@@ -355,7 +355,7 @@ Every research claim is an item of a fixed 100-point ledger whose evidence files
 Future work: run the gate on an RVV 1.0 board, add a second runtime adapter (objective O6), extend the legality bound to K-quants, and propose a CI job to llama.cpp maintainers that runs \code{vfg compare} on pull requests that touch CPU kernels.
 
 \chapter{Conclusion}
-VFRED-Gate turns the question ``did this llama.cpp change alter the model's output?'' into a single command with a CI exit code, a located first difference and offline-verifiable evidence. With it we showed that common build changes alter a quarter to three eighths of the greedy answers on a small model, and that the cause is the summation order of correct kernels, not a defect. On RISC-V hardware the unordered reduction produces a different, but legal, result, and a single-instruction toggle confirms the mechanism. The tool is released as open source under the MIT licence~\cite{vfg}.
+VFRED-Gate turns the question ``did this llama.cpp change alter the model's output?'' into a single command with a CI exit code, a located first difference and offline-verifiable evidence. With it we showed that common build changes alter a quarter to three eighths of the greedy answers on a small model, and that the measured causes are kernel selection and summation order, not a defect in any build. On RISC-V hardware the unordered reduction produces a different, but legal, result, and a single-instruction toggle confirms the mechanism. The tool is released as open source under the MIT licence~\cite{vfg}.
 
 \renewcommand{\bibname}{References}
 \begin{thebibliography}{9}

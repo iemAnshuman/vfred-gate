@@ -128,9 +128,9 @@
     49152
   ],
   "injection_count": 0,
-  "load_seconds": 0.512865113,
-  "prefill_seconds": 11.305940631,
-  "generation_seconds": 5.313827172,
+  "load_seconds": 0.513353426,
+  "prefill_seconds": 11.30617543,
+  "generation_seconds": 5.300105155,
   "capture_events": 0,
   "context": 512,
   "threads": 1,

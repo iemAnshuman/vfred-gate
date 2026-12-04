@@ -1,8 +1,9 @@
 qemu-riscv64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
-qemu-rvv10-rep1 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=71
-qemu-rvv10-rep2 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=69
-qemu-rvv10-rep3 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=71
-qemu-rvv10-novector bin=runner-rvv10-cross cpu=rv64,v=false exit=132 seconds=3
-qemu-rvv10-vlen128 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=128,elen=64,zfh=true,x-zvfh=true exit=0 seconds=89
+qemu-rvv10-rep1 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=70
+qemu-rvv10-rep2 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=70
+qemu-rvv10-rep3 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=70
+qemu-rvv10-novector bin=runner-rvv10-cross cpu=rv64,v=false,zfh=true exit=132 seconds=4
+novector last block: IN: ggml_cpu_init 0x001f7dea: 0d0077d7 vsetvli a5,zero,e32,m1,ta,ma  
+qemu-rvv10-vlen128 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=128,elen=64,zfh=true,x-zvfh=true exit=0 seconds=87
 qemu-scalar-cross bin=runner-scalar-cross cpu=rv64,v=false exit=0 seconds=21
 qemu-scalar-board-binary bin=runner-scalar cpu=rv64,v=false exit=0 seconds=21

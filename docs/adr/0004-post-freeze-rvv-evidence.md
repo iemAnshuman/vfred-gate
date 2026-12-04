@@ -21,7 +21,7 @@ ADR 0002 rule: "Reproducible emulator policy evidence, static site identity, dyn
 
 Limits: the board implements RVV 0.7.1 (XTheadVector), not RVV 1.0, as in ADR 0003. The result is probe-level, not model-level attribution.
 
-Files: `evidence/post-freeze/thead-toggle/` (raw log, manifest). Job script: `microbench/rvv/thead/toggle.sh`. Re-derive with `uv run python scripts/toggle_evidence.py`.
+Files: `evidence/post-freeze/thead-toggle/` (raw log, manifest). Job script: `microbench/rvv/thead/toggle.sh`; after the run, its error handling was tightened (no change to the build, the patches or the runs). Re-derive with `uv run python scripts/toggle_evidence.py`.
 
 ### W3.rvv (3 points)
 
@@ -33,12 +33,12 @@ No RVV 1.0 board is available, so the named emulator is QEMU 8.2.2 (qemu-user, U
 |---|---|
 | 1. The real model completes, and each selected token is the argmax of its logits | 3 of 3 runs exit 0, stop at EOS after 7 tokens, argmax and logits hash match |
 | 2. Repetitions give identical bits | 3 runs, one logits SHA-256 (`74ff287b…`) |
-| 3. Vector instructions run | The same binary with `v=false` stops with SIGILL (exit 132) after 3 seconds |
+| 3. Vector instructions run | The same binary with `v=false,zfh=true` stops with SIGILL (exit 132). The trapping instruction is `vsetvli` at `0x1f7dea` in `ggml_cpu_init`; the Zfh conversions before it run |
 
 Controls:
 
-- The scalar `rv64gc` runner built on `sven1` (GCC 13.2.1) gives the same logits bits under QEMU and on the `sven1` board (Slurm job 228379, 3 repetitions). The scalar GCC 14 cross build gives the same bits too.
-- A rebuild with the repository scripts gives byte-identical binaries.
+- The scalar `rv64gc` runner built on `sven1` (GCC 13.2.1, job 228375, `board-build.txt`) gives the same logits bits under QEMU and on the `sven1` board (Slurm job 228379, 3 repetitions). The scalar GCC 14 cross build gives the same bits too.
+- A rebuild with `scripts/rvv10/cross-build.sh` gives byte-identical binaries (`first-build.sha.txt` against `cross-build.txt`).
 - VLEN 128 changes the logits bits of the RVV 1.0 binary but not its tokens.
 - The RVV 1.0 build chooses a different first token than the scalar build on this prompt.
 
@@ -47,6 +47,13 @@ Limits: in the frozen probe, QEMU 11.1.3 returned the same bits for `vfredusum.v
 Scripts: `scripts/rvv10/` (cross build, QEMU runs, board job).
 
 Files: `evidence/post-freeze/qemu-rvv/`. Re-derive with `uv run python scripts/qemu_rvv_evidence.py --work WORK`, where WORK is the folder of `scripts/rvv10/qemu-runs.sh` with its raw logits.
+
+## Conflicts with earlier records
+
+The owner must weigh these before accepting:
+
+- W5.mechanism was deferred because QEMU gave the same bits for both reductions ("the bounded negative result is reported but earns no attribution credit"). This record uses that negative as the emulator part of the rule and takes the toggle from the board. The rule in ADR 0002 does not say where the toggle must run.
+- ADR 0002 gives W3.rvv the reason "No full-model execution on a compatible RVV 1.0 target", and ADR 0003 says "W3.rvv stays blocked: no full-model run on RVV hardware". The rubric text allows "a board or named emulator". This record uses the emulator.
 
 ## Decision (proposed)
 

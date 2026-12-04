@@ -45,7 +45,7 @@ def vector_counts(binary):
         [tool, "-d", "--mattr=+v,+zfh,+zvfh", str(binary)], capture_output=True, text=True, check=True
     ).stdout
     mnemonics = re.findall(r"\t(v[a-z0-9.]+)\s", text)
-    reductions = sorted({m for m in mnemonics if re.fullmatch(r"vf?red[a-z]*\.vs", m)})
+    reductions = sorted({m for m in mnemonics if re.fullmatch(r"vf?w?red[a-z]*\.vs", m)})
     return {"vector_instructions": len(mnemonics), "reductions": {m: mnemonics.count(m) for m in reductions}}
 
 
@@ -67,9 +67,18 @@ def main():
         if run["exit"] == 0:
             run.update(run_record(args.work, name))
 
-    reps = [runs[f"qemu-rvv10-rep{i}"] for i in (1, 2, 3)]
-    board = re.findall(r"^rep\d ([0-9a-f]{64}) (\[.*\]) (\S+)$", args.board.read_text(), re.M)
-    scalar = runs["qemu-scalar-board-binary"]
+    def field(name, key):
+        """One field of one run, or None when the run is missing or failed."""
+        return runs.get(name, {}).get(key)
+
+    reps = [f"qemu-rvv10-rep{i}" for i in (1, 2, 3)]
+    rep_sha = field(reps[0], "logits_sha256")
+    rep_tokens = field(reps[0], "selected_tokens")
+    scalar_sha = field("qemu-scalar-board-binary", "logits_sha256")
+    board_text = args.board.read_text()
+    board = re.findall(r"^rep\d ([0-9a-f]{64}) (\[.*\]) (\S+)$", board_text, re.M)
+    board_exits = re.findall(r"^rep\d exit=(\d+)", board_text, re.M)
+    trap = re.search(r"^novector last block: .*?(0x[0-9a-f]+): +([0-9a-f]{8}) +(\S+)", log, re.M)
     binaries = {
         name: {"sha256": file_digest(args.work / name), "disassembly": vector_counts(args.work / name)}
         for name in ("runner-rvv10-cross", "runner-scalar-cross", "runner-scalar")
@@ -78,23 +87,37 @@ def main():
         "recorded_at": now(),
         "execution_class": "emulator",
         "emulator": log.splitlines()[0],
+        # model_path in the stored request has the home folder replaced by ~
         "request": {"path": "request.json", "sha256": file_digest(EVIDENCE / "request.json")},
         "model_sha256": json.loads((EVIDENCE / "request.json").read_text())["model_sha256"],
         "log": {"path": args.log.name, "sha256": file_digest(args.log)},
         "board_log": {"path": args.board.name, "sha256": file_digest(args.board)},
         "binaries": binaries,
+        "novector_trap": dict(zip(("address", "word", "mnemonic"), trap.groups())) if trap else None,
         "checks": {
-            "real_model_completes_with_argmax": all(r["exit"] == 0 and r["argmax_ok"] and r["logits_hash_ok"] for r in reps),
-            "repetitions_bit_identical": len({r["logits_sha256"] for r in reps}) == 1,
-            "vector_off_stops_with_sigill": runs["qemu-rvv10-novector"]["exit"] == SIGILL_EXIT,
+            "real_model_completes_with_argmax": all(
+                field(n, "exit") == 0 and field(n, "argmax_ok") and field(n, "logits_hash_ok") for n in reps
+            ),
+            "repetitions_bit_identical": rep_sha is not None and {field(n, "logits_sha256") for n in reps} == {rep_sha},
+            # Zfh stays on in this run, and the last translated block must start with a vector instruction
+            "vector_off_stops_with_sigill": field("qemu-rvv10-novector", "exit") == SIGILL_EXIT
+            and "zfh=true" in (field("qemu-rvv10-novector", "cpu") or "")
+            and bool(trap)
+            and trap.group(3).startswith("v"),
         },
         "controls": {
-            "board_ran_same_binary": binaries["runner-scalar"]["sha256"] in args.board.read_text(),
-            "scalar_board_equals_qemu": len(board) == 3 and all(sha == scalar["logits_sha256"] for sha, _, _ in board),
-            "scalar_gcc13_equals_gcc14": scalar["logits_sha256"] == runs["qemu-scalar-cross"]["logits_sha256"],
-            "rvv10_vlen128_logits_equal": runs["qemu-rvv10-vlen128"]["logits_sha256"] == reps[0]["logits_sha256"],
-            "rvv10_vlen128_tokens_equal": runs["qemu-rvv10-vlen128"]["selected_tokens"] == reps[0]["selected_tokens"],
-            "rvv10_tokens_equal_scalar": reps[0]["selected_tokens"] == scalar["selected_tokens"],
+            "board_ran_same_binary": binaries["runner-scalar"]["sha256"] in board_text,
+            "board_runs_exit_zero": len(board_exits) == 3 and set(board_exits) == {"0"},
+            "scalar_board_equals_qemu": scalar_sha is not None
+            and len(board) == 3
+            and all(sha == scalar_sha for sha, _, _ in board),
+            "scalar_board_build_equals_cross_build": scalar_sha is not None
+            and scalar_sha == field("qemu-scalar-cross", "logits_sha256"),
+            "rvv10_vlen128_logits_equal": rep_sha is not None and field("qemu-rvv10-vlen128", "logits_sha256") == rep_sha,
+            "rvv10_vlen128_tokens_equal": rep_tokens is not None
+            and field("qemu-rvv10-vlen128", "selected_tokens") == rep_tokens,
+            "rvv10_tokens_equal_scalar": rep_tokens is not None
+            and rep_tokens == field("qemu-scalar-board-binary", "selected_tokens"),
         },
         "runs": runs,
     }

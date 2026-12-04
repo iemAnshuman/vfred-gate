@@ -1,0 +1,28 @@
+# /work/aagrawal/rvv10-build.sh (job 228375 on sven1)
+set -u
+module load binutils/2.42 || exit 1
+. /work/aagrawal/vfred-gate/.venv-riscv64/bin/activate
+SRC=/work/aagrawal/vfg-cache/sources/552f18f912a32ea86edf82e2b76431cb7131538d
+OUT=/work/aagrawal/rvv10
+mkdir -p $OUT
+gcc --version | head -1; as --version | head -1
+build() {  # name, extra cmake args...
+  name=$1; shift
+  rm -rf $OUT/$name
+  cmake -S /work/aagrawal/vfred-gate -B $OUT/$name -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DVFG_BUILD_RUNNER=ON -DVFG_LLAMA_DIR=$SRC -DVFG_LLAMA_COMMIT=552f18f912a32ea86edf82e2b76431cb7131538d \
+    -DVFG_FETCHED_TREE=ON -DCMAKE_EXE_LINKER_FLAGS=-static "$@" > $OUT/$name.configure.log 2>&1 || { echo "$name configure failed"; tail -20 $OUT/$name.configure.log; return 1; }
+  ninja -C $OUT/$name -j 32 vfg-llama-runner > $OUT/$name.build.log 2>&1 || { echo "$name build failed"; grep -m5 -i error $OUT/$name.build.log; return 1; }
+  echo "$name ok"; file $OUT/$name/vfg-llama-runner; sha256sum $OUT/$name/vfg-llama-runner
+  grep -o "march=[^ \"]*" $OUT/$name/compile_commands.json | sort | uniq -c
+}
+build rvv10
+build scalar -DGGML_RVV=OFF -DGGML_RV_ZFH=OFF -DGGML_RV_ZVFH=OFF -DGGML_RV_ZICBOP=OFF -DGGML_RV_ZIHINTPAUSE=OFF
+echo done
+# log (scalar part)
+gcc (GCC) 13.2.1 20230728 (Red Hat 13.2.1-1)
+GNU assembler (GNU Binutils) 2.42
+scalar ok
+     17 march=rv64gc
+# binary
+b099a98d324574974ce41e841c96122b469f7502eddb59342778a8e32c6b6379  /work/aagrawal/rvv10/scalar/runner/vfg-llama-runner

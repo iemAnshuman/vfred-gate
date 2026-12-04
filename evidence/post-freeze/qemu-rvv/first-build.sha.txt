@@ -1,0 +1,3 @@
+# sha256 of the first cross build (before the rebuild with scripts/rvv10/cross-build.sh)
+11711d755e94260f53bb42c564cbc4dda2fdff39d211dd2b74531c0fc7d4f0c4  runner-rvv10-cross
+2f8e40bab3668a6d84e5378d00326cf41bb1aeaa97d37f67d01222d7eb020b0f  runner-scalar-cross
