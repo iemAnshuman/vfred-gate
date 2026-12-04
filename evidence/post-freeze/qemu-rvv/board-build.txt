@@ -1,3 +1,6 @@
+# Curated excerpt, not the raw job log: the build script of job 228375 on sven1, the compiler lines and
+# the scalar result from /work/aagrawal/rvv10-build.log. The job's own hash line pointed at a wrong path;
+# the hash below comes from a later sha256sum of the built binary.
 # /work/aagrawal/rvv10-build.sh (job 228375 on sven1)
 set -u
 module load binutils/2.42 || exit 1

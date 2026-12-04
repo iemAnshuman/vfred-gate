@@ -1,0 +1,12 @@
+# Excerpt of the qemu -d in_asm trace of the no-vector run (v=false, zfh=true).
+# 0x4407f7d3 is fcvt.h.s (Zfh); QEMU's disassembler prints it as 'illegal', but it runs: later blocks follow.
+# The last block is the trap: vsetvli in ggml_cpu_init.
+52137-0x001f7d88:  10d97553          fmul.s                  dyn,fa0,fs2,fa3
+52138-0x001f7d8c:  10e7f7d3          fmul.s                  dyn,fa5,fa5,fa4
+52139:0x001f7d90:  4407f7d3          illegal                 
+52140-0x001f7d94:  fef49f27          fsh                     fa5,-2(s1)
+...
+----------------
+IN: ggml_cpu_init
+0x001f7dea:  0d0077d7          vsetvli                 a5,zero,e32,m1,ta,ma
+

@@ -78,10 +78,12 @@ def main():
     board_text = args.board.read_text()
     board = re.findall(r"^rep\d ([0-9a-f]{64}) (\[.*\]) (\S+)$", board_text, re.M)
     board_exits = re.findall(r"^rep\d exit=(\d+)", board_text, re.M)
-    trap = re.search(r"^novector last block: .*?(0x[0-9a-f]+): +([0-9a-f]{8}) +(\S+)", log, re.M)
+    # QEMU ends a block at the trapping instruction, so take the last instruction on the line
+    trap = re.search(r"^novector last block: .*(0x[0-9a-f]+): +([0-9a-f]{4,8}) +(\S+)", log, re.M)
     binaries = {
         name: {"sha256": file_digest(args.work / name), "disassembly": vector_counts(args.work / name)}
         for name in ("runner-rvv10-cross", "runner-scalar-cross", "runner-scalar")
+        if (args.work / name).exists()
     }
     manifest = {
         "recorded_at": now(),
@@ -106,7 +108,7 @@ def main():
             and trap.group(3).startswith("v"),
         },
         "controls": {
-            "board_ran_same_binary": binaries["runner-scalar"]["sha256"] in board_text,
+            "board_ran_same_binary": "runner-scalar" in binaries and binaries["runner-scalar"]["sha256"] in board_text,
             "board_runs_exit_zero": len(board_exits) == 3 and set(board_exits) == {"0"},
             "scalar_board_equals_qemu": scalar_sha is not None
             and len(board) == 3

@@ -27,13 +27,13 @@ Files: `evidence/post-freeze/thead-toggle/` (raw log, manifest). Job script: `mi
 
 Rubric: "3 real-model RVV execution checks on a board or named emulator".
 
-No RVV 1.0 board is available, so the named emulator is QEMU 8.2.2 (qemu-user, Ubuntu 24.04), `-cpu rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true`. The runner is cross-compiled with GCC 14.2.0 and ggml's default RISC-V options (`-march=rv64gcv_zfh_zvfh_zicbop_zihintpause` on all 17 ggml-cpu files). The binary holds 10,538 vector instructions, among them 34 `vfredusum.vs` and 3 `vfredosum.vs`. Model: SmolLM2-360M-Instruct Q8_0 (`48ab3034…`), the 15-token runner test prompt, up to 8 tokens.
+No RVV 1.0 board is available, so the named emulator is QEMU 8.2.2 (qemu-user, Ubuntu 24.04), `-cpu rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true`. The runner is cross-compiled with GCC 14.2.0 and ggml's default RISC-V options (`-march=rv64gcv_zfh_zvfh_zicbop_zihintpause` on all 17 ggml-cpu files). The binary holds 10,538 vector instructions, among them the unordered reductions `vfredusum.vs` (34) and `vfwredusum.vs` (3), the ordered `vfredosum.vs` (3) and `vfwredosum.vs` (1), and the integer `vwredsum.vs` (187) and `vredsum.vs` (107). Model: SmolLM2-360M-Instruct Q8_0 (`48ab3034…`), the 15-token runner test prompt, up to 8 tokens.
 
 | Check | Result |
 |---|---|
 | 1. The real model completes, and each selected token is the argmax of its logits | 3 of 3 runs exit 0, stop at EOS after 7 tokens, argmax and logits hash match |
 | 2. Repetitions give identical bits | 3 runs, one logits SHA-256 (`74ff287b…`) |
-| 3. Vector instructions run | The same binary with `v=false,zfh=true` stops with SIGILL (exit 132). The trapping instruction is `vsetvli` at `0x1f7dea` in `ggml_cpu_init`; the Zfh conversions before it run |
+| 3. Vector instructions run | The same binary with `v=false,zfh=true` stops with SIGILL (exit 132). The trapping instruction is `vsetvli` at `0x1f7dea` in `ggml_cpu_init`; the Zfh conversions before it run (`novector-trace-excerpt.txt`) |
 
 Controls:
 
@@ -52,8 +52,8 @@ Files: `evidence/post-freeze/qemu-rvv/`. Re-derive with `uv run python scripts/q
 
 The owner must weigh these before accepting:
 
-- W5.mechanism was deferred because QEMU gave the same bits for both reductions ("the bounded negative result is reported but earns no attribution credit"). This record uses that negative as the emulator part of the rule and takes the toggle from the board. The rule in ADR 0002 does not say where the toggle must run.
-- ADR 0002 gives W3.rvv the reason "No full-model execution on a compatible RVV 1.0 target", and ADR 0003 says "W3.rvv stays blocked: no full-model run on RVV hardware". The rubric text allows "a board or named emulator". This record uses the emulator.
+- W5.mechanism was deferred because QEMU gave the same bits for both reductions ("the bounded negative result is reported but earns no attribution credit"). This record uses that negative as the emulator part of the rule and takes the toggle from the board. The rule in ADR 0002 does not say where the toggle must run, but ADR 0003 says "W5.mechanism stays deferred: its rule names emulator evidence and a site toggle".
+- The frozen ledger gives W3.rvv the reason "No full-model execution on a compatible RVV 1.0 target", and ADR 0003 says "W3.rvv stays blocked: no full-model run on RVV hardware". The rubric text allows "a board or named emulator". This record uses the emulator.
 
 ## Decision (proposed)
 
