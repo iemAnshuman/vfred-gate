@@ -1,0 +1,27 @@
+dir=/home/aagrawal/vfg-toggle-Hl7mHW
+SLURM_JOB_ID=228377
+sven0.rostam.cct.lsu.edu
+gcc (GCC) 13.2.1 20230728 (Red Hat 13.2.1-1)
+site unordered file_offset=0x13b4 ordered file_offset=0x13ba
+7dff45b791b127e4cd5d346a4db5200e7cfb2300831923bd4ef7db74b882163e  probe.c
+635feb1ce5951f757bea71715e42431528c2561d4319bd14d434cf935b5b1fbd  reduce.S
+a6d78e25117ec30c31b37dae3f3203c232e8797d6bffc02904bf6e034328862e  probe
+76b8a787768b3685a5737ef9baf5e156bfb09858f66c90647d0ce9b33972b523  probe-u2o
+b5e2f594ef840a0375952a0c115159251840412bbc8e5aef18c99b3086bbd9b9  probe-o2u
+ 5048   6  16
+ 5054  16   6
+probe rep1 exit=0 e5f02f097629c2ebf5413512b1bc734b990409906ce79871f180bcb9ab332a22
+probe rep2 exit=0 e5f02f097629c2ebf5413512b1bc734b990409906ce79871f180bcb9ab332a22
+probe rep3 exit=0 e5f02f097629c2ebf5413512b1bc734b990409906ce79871f180bcb9ab332a22
+fixed scalar=3f800000 ordered=3f800000 unordered=00000000
+trials=20000 invocations=40000 ordered_equals_scalar=20000 unordered_differs=13269
+probe-u2o rep1 exit=0 cd91ab462afc284d5a5e1583dbbf6d26ac2cbf8a674ec80d681d14e601d13350
+probe-u2o rep2 exit=0 cd91ab462afc284d5a5e1583dbbf6d26ac2cbf8a674ec80d681d14e601d13350
+probe-u2o rep3 exit=0 cd91ab462afc284d5a5e1583dbbf6d26ac2cbf8a674ec80d681d14e601d13350
+fixed scalar=3f800000 ordered=3f800000 unordered=3f800000
+trials=20000 invocations=40000 ordered_equals_scalar=20000 unordered_differs=0
+probe-o2u rep1 exit=3 593f84f6a36037063b07fae304163f214d4bf5ea3c185f223d9ce71bfdaeedc1
+probe-o2u rep2 exit=3 593f84f6a36037063b07fae304163f214d4bf5ea3c185f223d9ce71bfdaeedc1
+probe-o2u rep3 exit=3 593f84f6a36037063b07fae304163f214d4bf5ea3c185f223d9ce71bfdaeedc1
+fixed scalar=3f800000 ordered=00000000 unordered=00000000
+trials=20000 invocations=40000 ordered_equals_scalar=6731 unordered_differs=0
