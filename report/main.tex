@@ -1,0 +1,371 @@
+\documentclass[a4paper,12pt]{report}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+\geometry{left=1.055118in, right=0.91in, top=1in, bottom=1in}
+
+% Chapters do not start a new page, so the body fits in seven pages.
+\titleclass{\chapter}{straight}
+\titleformat{\chapter}{\Large\bfseries}{\thechapter}{0.8em}{}
+\titlespacing*{\chapter}{0pt}{14pt}{6pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\setlist{nosep, leftmargin=1.4em}
+\lstset{basicstyle=\ttfamily\footnotesize, frame=single, columns=fullflexible}
+\newcommand{\fillin}[1]{\textbf{[#1]}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+\pagenumbering{Alph}
+\begin{titlepage}
+    \centering
+    \vspace*{0.3cm}
+    \LARGE
+    \textbf{VFRED-Gate: Spec-Aware Numerical Compatibility Qualification of Large Language Model Inference on RISC-V Vector Hardware}
+    \vfill
+    \Large
+    \textbf{\textit{Major Project Report}}\\
+    \textit{submitted in partial fulfillment of the\\
+    requirements for the award of the degree of}\\
+    \vfill
+    \textbf{BACHELOR OF TECHNOLOGY}\\
+    in\\
+    \textbf{COMPUTER SCIENCE \& ENGINEERING}
+    \vfill
+    \textbf{by}\\[4pt]
+    \large
+    \begin{tabular}{l c c}
+        \textbf{Name} & \textbf{SAP ID} & \textbf{Roll No.} \\
+        Anshuman Agrawal & 500126680 & R2142232078 \\
+        Ibteshamul Haque & 500123421 & R2142231557 \\
+        Anshul Goel & 500123668 & R2142231828 \\
+        Aayushi Sinha & 500122718 & R2142231738 \\
+    \end{tabular}
+    \vfill
+    \textbf{\textit{Under the guidance of}}\\
+    Dr. Shaurya Gupta\\
+    Associate Professor, School of Computer Science
+    \vfill
+    \includegraphics[width=0.35\textwidth]{UPES_logo.png}\\
+    \vfill
+    \textbf{School of Computer Science, UPES}\\
+    Bidholi, Via Prem Nagar, Dehradun, Uttarakhand\\
+    December -- 2026
+\end{titlepage}
+
+\pagenumbering{roman}
+\begin{center}
+    \Large \textbf{CANDIDATE'S DECLARATION}
+\end{center}
+
+\vspace{1cm}
+
+We hereby certify that the project work entitled \textbf{``VFRED-Gate: Spec-Aware Numerical Compatibility Qualification of Large Language Model Inference on RISC-V Vector Hardware''} in partial fulfillment of the requirements for the award of the Degree of \textbf{BACHELOR OF TECHNOLOGY} in COMPUTER SCIENCE AND ENGINEERING with specialization in \fillin{specialization} and submitted to the \fillin{cluster}, School of Computer Science, UPES, Dehradun, is an authentic record of our work carried out during a period from \textbf{September, 2026} to \textbf{December, 2026} under the supervision of \textbf{Dr. Shaurya Gupta, Associate Professor, School of Computer Science, UPES}.
+
+\vspace{0.5cm}
+
+The matter presented in this project has not been submitted by us for the award of any other degree of this or any other University.
+
+\vspace{1.5cm}
+
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+    \textbf{Anshuman Agrawal}\\ Roll No. R2142232078\\[1cm]
+    \textbf{Ibteshamul Haque}\\ Roll No. R2142231557
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+    \textbf{Anshul Goel}\\ Roll No. R2142231828\\[1cm]
+    \textbf{Aayushi Sinha}\\ Roll No. R2142231738
+\end{minipage}
+
+\vspace{1.5cm}
+
+This is to certify that the above statement made by the candidates is correct to the best of my knowledge.
+
+\vspace{2.5cm}
+
+\noindent
+Date: \underline{\hspace{3cm}} 2026
+\hfill
+\begin{minipage}{6cm}
+    \centering
+    \textbf{\underline{Dr. Shaurya Gupta}}\\
+    Project Guide
+\end{minipage}
+
+\vfill
+\hrule
+
+\clearpage
+\begin{center}
+    \Large \textbf{Acknowledgement}
+\end{center}
+
+We wish to express our deep gratitude to our guide \textbf{Dr. Shaurya Gupta}, for all advice, encouragement and constant support he has given us throughout our project work. This work would not have been possible without his support and valuable suggestions.
+
+We sincerely thank \fillin{name}, our respected Cluster Head, \fillin{cluster}, School of Computer Science, for the great support in doing our project.
+
+We are also grateful to the Dean SoCS UPES for giving us the necessary facilities to carry out our project work successfully. We also thank our Course Coordinator, \fillin{name}, and our Activity Coordinator, \fillin{name}, for providing timely support and information during the completion of this project. We thank the Center for Computation and Technology at Louisiana State University for access to the Rostam cluster, where the RISC-V, x86 and NVIDIA GB10 experiments ran.
+
+We would like to thank all our friends for their help and constructive criticism during our project work. Finally, we have no words to express our sincere gratitude to our parents who have shown us this world and for every support they have given us.
+
+\vspace{2cm}
+
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+    \textbf{Anshuman Agrawal}\\ Roll No. R2142232078\\[1cm]
+    \textbf{Ibteshamul Haque}\\ Roll No. R2142231557
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+    \textbf{Anshul Goel}\\ Roll No. R2142231828\\[1cm]
+    \textbf{Aayushi Sinha}\\ Roll No. R2142231738
+\end{minipage}
+
+\vfill
+\hrule
+
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Two builds of the same LLM inference engine can give different answers for the same model and prompt. Floating-point addition is not associative, so two correct kernels that add in a different order give slightly different logits, and under greedy decoding a small difference can change the chosen token. The RISC-V Vector extension 1.0 allows this by design: its unordered reduction \code{vfredusum.vs} may add in any order.
+
+VFRED-Gate is a command-line tool that compares two builds of llama.cpp on one GGUF model. It returns a verdict (PASS, FAIL, INCONCLUSIVE or ERROR, with exit codes for continuous integration), replays the baseline's tokens into the candidate to find the first token step, layer and ggml operator that differ, and seals every logit, request and build identity in a hashed bundle that can be re-checked offline. Version 1.0.0 is published on PyPI.
+
+With the tool we found that the same llama.cpp commit, model and strict compiler flags give different answers on macOS and Linux (6 of 16 prompts), and traced the cause to the compiler's default CPU target, which selects a different Q8\_0 matrix kernel. One compiler flag (\code{-ffp-contract=fast}) changes 4 of 16 answers, AVX-512 changes 5 of 16 on one Intel CPU, and ggml's T-Head vector kernels change 3 of 8 on a RISC-V board. On RVV 0.7.1 hardware the unordered reduction differs from the ordered one on 13,269 of 20,000 arrays, and a one-byte patch of the reduction instruction removes or creates the whole difference. The research record earns 75 of 100 points in a fixed, evidence-checked ledger; the report states which claims remain unverified.
+
+\clearpage
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Introduction}
+\section{Background}
+Large language models now also run on ordinary CPUs through llama.cpp~\cite{llamacpp}, which builds the ggml tensor library with hand-written kernels for each instruction set (x86 AVX2 and AVX-512, Arm NEON, RISC-V vectors). A user who upgrades llama.cpp, changes a compiler flag or moves to new hardware gets a new build. Under greedy decoding, each emitted token is the argmax of a logit vector. If two builds add the same products in a different order, the logits differ in their last bits; when the top two logits are close, the argmax changes and the rest of the text follows a different path. No component is defective, yet the model gives a different answer.
+
+The RISC-V Vector extension (RVV) 1.0 makes this freedom explicit~\cite{rvv}. The ordered reduction \code{vfredosum.vs} must add in element order. The unordered reduction \code{vfredusum.vs} may use any binary addition tree, so two conformant processors can return different sums. The project started in September 2026 as a study of whether this freedom changes LLM output, and grew into a general tool that answers the question for any two llama.cpp builds.
+
+\section{Requirement Analysis}
+The users are developers and integrators who change the llama.cpp version, compiler, flags, CMake options or hardware and must know whether the model's output changes. The tool must:
+\begin{enumerate}[label=R\arabic*.]
+    \item give a verdict for two builds under a declared contract, with exit codes for CI;
+    \item never report a false PASS: unstable output gives INCONCLUSIVE;
+    \item locate the first difference at the token step, layer and ggml operator;
+    \item keep every raw logit and build identity in a bundle that can be re-checked offline;
+    \item build both sides itself from a release tag, a commit or a local checkout, with a cache keyed by source, flags, compiler and platform;
+    \item compare two machines when the two builds cannot run on one machine.
+\end{enumerate}
+It needs Python 3.11.4 or later, CMake 3.20 or later, Ninja and a C/C++17 compiler, and runs on macOS and Linux (x86-64, arm64 and riscv64), on the CPU backend only.
+
+\section{Main Objective}
+Build a self-hosted gate that decides whether two llama.cpp builds give the same greedy output on one model, locates the first difference and keeps verifiable evidence; then use it to measure how often and why real build changes alter model output, with RISC-V vector reductions as the research case.
+
+\section{Sub-Objectives}
+The synopsis stated six research objectives as questions that can have the answer ``no''. Table~\ref{tab:objectives} gives each objective and its outcome.
+
+\begin{table}[h]
+\centering\small
+\caption{Research objectives and outcomes}\label{tab:objectives}
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+ID & Question & Outcome \\
+\midrule
+O1 & Can a small canary suite predict full-suite failures? & Supported on one candidate: 10 of 16 holdout cases caught all 5 failures \\
+O2 & Can legal reduction trees predict an unseen conformant implementation? & Envelope built and checked; no second RVV 1.0 implementation to test it on \\
+O3 & Can replay find the first causal layer, operator and instruction? & Operator level on real builds; instruction level on a microbenchmark only \\
+O4 & Is selective hardening cheaper than global determinism? & One-file minimal set found; cost on RVV not measured \\
+O5 & Can controls separate compiler effects from unordered semantics? & Compiler and kernel effects separated on host and board; no RVV 1.0 board \\
+O6 & Do the components transfer to a second runtime? & Not attempted \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Timeline}
+The work ran from September to December 2026: implementation plan, reduction fixtures and synopsis (September), SRS (5 October), midterm evidence with 51 of 100 ledger points (1 October), research completion with 75 points (12 November), the product release v1.0.0 (21 November), and the RISC-V follow-up runs in this report (December).
+
+\chapter{System Analysis}
+\section{Existing Systems}
+Table~\ref{tab:existing} compares the closest tools. None of them gives a CI verdict for two full-model builds together with the first differing operator and an evidence bundle that can be re-derived offline.
+
+\begin{table}[h]
+\centering\small
+\caption{Existing tools and what they check}\label{tab:existing}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Tool & What it checks \\
+\midrule
+llama.cpp \code{test-backend-ops} & Each ggml operator on a backend against the CPU reference \\
+\code{llama-perplexity --kl-divergence} & KL divergence and top-1 agreement over a text set \\
+infer-check~\cite{infercheck} & Output differences across engines, quantisations and load \\
+Deterministic execution modes & Remove variation, at a cost paid on every reduction \\
+\textbf{VFRED-Gate} & CI verdict for two full-model builds, first differing operator, offline-verifiable bundle \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Motivation}
+A difference of $10^{-7}$ in a logit is harmless until it changes the argmax. After that, the two runs feed different tokens back into the model, so a single comparison of final text cannot tell where the difference began. A useful tool must therefore replay one build's tokens into the other (teacher forcing), compare at every step, and capture tensors to find the first operator that differs.
+
+\section{Proposed System}
+VFRED-Gate takes a model and two build descriptions, builds both, runs a fixed prompt set several times per build in fresh processes, applies a declared contract and writes a sealed run directory. After a FAIL it replays the first differing prompt with tensor capture.
+
+\section{Modules}
+\begin{itemize}
+    \item \textbf{compare}: builds both sides, runs the prompts, gives the verdict and, after a FAIL, the localisation.
+    \item \textbf{record} and \textbf{check}: record a reference on one machine and judge another machine against it.
+    \item \textbf{explain}: teacher-forced replay with tensor capture to the first differing layer and operator.
+    \item \textbf{verify}: recomputes the verdict from the sealed bundle without running the model.
+    \item \textbf{legality label}: checks a differing \code{MUL\_MAT} against a worst-case rounding bound.
+    \item \textbf{research tools}: ELF/DWARF scanner for RVV reduction sites, legal-tree envelope, canary selection and ddmin hardening search.
+\end{itemize}
+
+\chapter{Design}
+\section{Architecture}
+Figure~\ref{fig:arch} shows the data flow. Each build links a small C++ runner against llama.cpp. The Python controller owns builds, runs, contracts and evidence; the runner only executes requests.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\footnotesize, node distance=4mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8mm, text width=22mm},
+  arr/.style={-{Stealth[length=2mm]}}]
+\node[box] (src) {Build A, Build B\\(tag, commit, path)};
+\node[box, right=of src] (build) {Build cache\\(source, flags, compiler)};
+\node[box, right=of build] (run) {Runner $\times$ prompts\\$\times$ repetitions};
+\node[box, right=of run] (verdict) {Contract\\$\rightarrow$ verdict};
+\node[box, below=of verdict] (bundle) {Sealed bundle\\(logits, hashes)};
+\node[box, below=of run] (explain) {Replay + capture\\(after FAIL)};
+\node[box, below=of build] (report) {Summary JSON\\HTML report};
+\draw[arr] (src) -- (build);
+\draw[arr] (build) -- (run);
+\draw[arr] (run) -- (verdict);
+\draw[arr] (verdict) -- (bundle);
+\draw[arr] (verdict) -- (explain);
+\draw[arr] (explain) -- (report);
+\draw[arr] (bundle) -- (explain);
+\end{tikzpicture}
+\caption{Data flow of \code{vfg compare}}\label{fig:arch}
+\end{figure}
+
+\section{Contracts and Verdicts}
+The default contract \code{decision} requires the same token at every teacher-forced step and the same text; \code{bit} requires identical logits; \code{sequence} requires the same text only. Table~\ref{tab:verdicts} gives the four verdicts.
+
+\begin{table}[h]
+\centering\small
+\caption{Verdicts and exit codes}\label{tab:verdicts}
+\begin{tabularx}{\textwidth}{@{}l c X@{}}
+\toprule
+Verdict & Exit & Meaning \\
+\midrule
+PASS & 0 & Every rule of the contract holds on every prompt \\
+FAIL & 2 & A rule fails and both builds are stable \\
+INCONCLUSIVE & 3 & A build is unstable across repetitions, or evidence is missing \\
+ERROR & 4 & The run itself failed (build, request or evidence error) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Controlled Execution}
+The runner uses the CPU backend, one thread, batch size 1, an F32 KV cache and greedy selection, so that the only difference between the two sides is the build. Every prompt runs three times per build in a fresh process. Builds use \code{-fno-fast-math -ffp-contract=off} and \code{GGML\_NATIVE=OFF} unless the user asks otherwise.
+
+\chapter{Implementation}
+\section{Builds and Source Identity}
+The controller fetches llama.cpp release archives, records their hash on first download and checks the extracted tree before every build. A local checkout records its HEAD commit and the hashes of \code{git diff} and untracked files. The build cache key holds the source identity, flags, CMake options, compiler identity and platform, so a toolchain update never reuses an old build.
+
+\section{Replay and Localisation}
+After a FAIL, the controller replays the first failing prompt in both builds with the baseline's token history and captures every tensor through llama.cpp's evaluation callback. It compares tensors in graph order and reports the first differing layer and ggml operator with its maximum absolute error and ULP distance. If the two graphs differ in shape, it reports ``not aligned'' and only the token step.
+
+\section{Legality Label}
+When the first differing operator is a \code{MUL\_MAT} with an F32 or Q8\_0 weight, the tool reads the weight from the GGUF file and checks both outputs against a worst-case rounding bound for that dot product (any summation order, fused multiply-add and the activation's rounding). The label is \code{inside\_envelope}, \code{outside\_envelope} or \code{not\_assessed}; it never claims an ISA defect.
+
+\section{RISC-V Probes}
+The RISC-V board at our disposal (Rostam \code{sven0} and \code{sven1}, T-Head C920 cores) implements the pre-ratification RVV 0.7.1, which no available assembler accepts. We hand-encoded the reduction instructions as \code{.word} values; a self-check against the scalar left fold on 20,000 arrays guards the encoding. For RVV 1.0 we cross-compiled the full runner with GCC 14 and ran it under QEMU~\cite{qemu}, because no RVV 1.0 hardware was available.
+
+\section{Testing and Release}
+The test suite has 128 tests (unit, integration and acceptance); the last full run on a Linux x86 node passed 105 and skipped 23 that need other hardware or local evidence. Version 1.0.0 was released on 21 November 2026 on PyPI (\code{pip install vfred-gate}) and GitHub.
+
+\chapter{Results}
+\section{Example Run}
+The same commit and model, with \code{-ffp-contract=fast} added to the candidate, on an Apple M4:
+\begin{lstlisting}
+$ vfg compare --model smollm2-360m-instruct-q8_0.gguf --b-cflags "-ffp-contract=fast"
+FAIL
+  token_choice  0.9884  (needs ge 1.0)
+  sequence      0.75  (needs ge 1.0)
+first difference: prompt c001, token step 0
+  tensor Qcur-17, op ROPE, prompt position 1
+  max abs error 4.8e-07, max 15 ULP
+\end{lstlisting}
+
+\section{Findings Across Machines and Builds}
+All runs use llama.cpp \code{552f18f}, SmolLM2-360M-Instruct~\cite{smollm2} and 16 prompts unless stated. Table~\ref{tab:findings} summarises them.
+
+\begin{table}[h]
+\centering\small
+\caption{Answers changed by a build or platform difference (contract \code{decision})}\label{tab:findings}
+\begin{tabularx}{\textwidth}{@{}X c X@{}}
+\toprule
+Comparison & Changed & First differing op / cause \\
+\midrule
+macOS (Apple Clang 17) vs Linux arm64 (GCC 12), same M4 & 6/16 & Default CPU target enables dot product; ggml repacks Q8\_0 and uses another kernel \\
+Linux \code{+dotprod} build vs macOS & 0/16 & Same kernel; with \code{-fmath-errno} on macOS all logits bit-identical \\
+NVIDIA GB10 (Linux) vs macOS & 6/16 & Same six prompts as M4 Linux; \code{+dotprod} gives the macOS answers \\
+\code{-ffp-contract=fast}, same M4 & 4/16 & \code{ROPE}, fused multiply-add \\
+AVX-512 on, Intel Xeon Gold 6148 & 5/16 & Attention \code{MUL\_MAT} (\code{kq-19}) \\
+T-Head vector kernels on, \code{sven1}, Q4\_K\_M & 3/8 & First \code{MUL\_MAT} with a T-Head kernel (Q6\_K) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On x86 and RISC-V the first differing tensor is the same: \code{Qcur-0}. A numpy emulation of the three Q8\_0 dot-product kernels (generic scalar, AVX2 and NEON) reproduces each platform's \code{Qcur-0} capture on all 960 values. Each kernel adds the same exact integer block sums in a different floating-point order, so each result is a valid rounding of the same products.
+
+\section{RISC-V Vector Reductions}
+\textbf{Board mechanism.} On \code{sven0} (RVV 0.7.1), the ordered reduction equals the scalar left fold on 20,000 of 20,000 random arrays, and the unordered reduction differs from it on 13,269, identical over five repetitions. All 300 dumped small-array results lie inside the computed legal-tree envelope.
+
+\textbf{Site toggle.} Each reduction instruction occurs once in the probe binary. Replacing the unordered word with the ordered word (one byte) removes all 13,269 differences; the reverse patch makes the ordered path equal the scalar sum on only 6,731 arrays ($= 20{,}000 - 13{,}269$). Each site runs 170,839 times per probe run. QEMU, by contrast, returns identical results for both instructions on 20,000 arrays, so emulation cannot show the effect.
+
+\textbf{Full model on RVV 1.0.} No RVV 1.0 board was available, so we cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options (10,538 vector instructions, 34 of them \code{vfredusum.vs}) and ran the Q8\_0 model under QEMU 8.2.2 with VLEN 256. The run completes, every selected token equals the argmax of its logits, three repetitions give identical bits, and the same binary stops with an illegal-instruction signal when the vector unit is off. The RVV 1.0 build chooses a different first token than the scalar build on the test prompt, and VLEN 128 changes the logit bits but not the tokens. As a fidelity control, the scalar binary gives bit-identical logits under QEMU and on the \code{sven1} board. In our probe QEMU returned the same result for both reductions, so this run shows that the model runs on RVV 1.0 code, not how an RVV 1.0 board behaves.
+
+\textbf{Canary and hardening.} A canary set of 10 prompts, chosen by a rule frozen before the holdout ran, caught all 5 holdout failures of the \code{-ffp-contract=fast} build (recall 1.0, Wilson 95\% interval 0.566--1.0, precision 0.5). A ddmin search~\cite{ddmin} reduced 9 candidate source files to one (\code{ggml-cpu/ops.cpp}) whose strict compilation restores bit-identical output on 32 prompts and 320 executions.
+
+\section{Research Ledger}
+Every research claim is an item of a fixed 100-point ledger whose evidence files are hashed and re-checked by a script. The frozen ledger accepts 75 points: all engineering items, the board mechanism, the canary study, the legal envelope and the hardening search. Blocked or deferred: full-model RVV execution (3), instruction-level mechanism (4), model-level attribution (8), a second conformant implementation (4), RVV cost (4) and external review (2). The full-model QEMU run and the site toggle in this report are proposed for W3.rvv and W5.mechanism in ADR 0004; they count only after the project owner accepts it.
+
+\chapter{Limitations and Future Enhancements}
+\begin{itemize}
+    \item One model family (SmolLM2-360M, Q8\_0 and Q4\_K\_M) and 16 prompts. Other models may be more or less sensitive.
+    \item CPU backends only, one sequence and one thread. GPU backends and batched serving are out of scope.
+    \item Localisation stops at the ggml operator on real builds; instruction-level attribution exists only for the microbenchmark.
+    \item The only RVV 1.0 execution is in QEMU, which returned the same result for both reductions in our probe. A divergence on an RVV 1.0 board remains unverified.
+    \item The legality bound covers F32 and Q8\_0 weights only.
+\end{itemize}
+Future work: run the gate on an RVV 1.0 board, add a second runtime adapter (objective O6), extend the legality bound to K-quants, and propose a CI job to llama.cpp maintainers that runs \code{vfg compare} on pull requests that touch CPU kernels.
+
+\chapter{Conclusion}
+VFRED-Gate turns the question ``did this llama.cpp change alter the model's output?'' into a single command with a CI exit code, a located first difference and offline-verifiable evidence. With it we showed that common build changes alter a quarter to three eighths of the greedy answers on a small model, and that the cause is the summation order of correct kernels, not a defect. On RISC-V hardware the unordered reduction produces a different, but legal, result, and a single-instruction toggle confirms the mechanism. The tool is released as open source under the MIT licence~\cite{vfg}.
+
+\renewcommand{\bibname}{References}
+\begin{thebibliography}{9}
+\bibitem{rvv} RISC-V International, ``RISC-V ``V'' Vector Extension, Version 1.0,'' 2021. \url{https://github.com/riscvarchive/riscv-v-spec}
+\bibitem{llamacpp} G.~Gerganov \emph{et al.}, ``llama.cpp: LLM inference in C/C++.'' \url{https://github.com/ggml-org/llama.cpp}
+\bibitem{smollm2} L.~Ben Allal \emph{et al.}, ``SmolLM2: When Smol Goes Big -- Data-Centric Training of a Small Language Model,'' arXiv:2502.02737, 2025.
+\bibitem{infercheck} ``infer-check,'' Python Package Index. \url{https://pypi.org/project/infer-check/}
+\bibitem{ddmin} A.~Zeller and R.~Hildebrandt, ``Simplifying and Isolating Failure-Inducing Input,'' \emph{IEEE Trans. Software Engineering}, 28(2), 2002.
+\bibitem{qemu} F.~Bellard, ``QEMU, a Fast and Portable Dynamic Translator,'' USENIX Annual Technical Conference, 2005.
+\bibitem{vfg} VFRED-Gate source code and release 1.0.0. \url{https://github.com/iemAnshuman/vfred-gate}
+\end{thebibliography}
+
+\end{document}
