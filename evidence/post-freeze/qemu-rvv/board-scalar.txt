@@ -1,0 +1,9 @@
+SLURM_JOB_ID=228379
+sven1.rostam.cct.lsu.edu
+b099a98d324574974ce41e841c96122b469f7502eddb59342778a8e32c6b6379  /work/aagrawal/rvv10/scalar/runner/vfg-llama-runner
+rep1 exit=0 seconds=28
+rep1 1c5aeeb52a5e5a3d1388214d0e1a56c1686b8efc73bb0dd349ee338c21a606cb [504, 2988, 288, 260, 8345, 476, 34, 8055] token_budget
+rep2 exit=0 seconds=25
+rep2 1c5aeeb52a5e5a3d1388214d0e1a56c1686b8efc73bb0dd349ee338c21a606cb [504, 2988, 288, 260, 8345, 476, 34, 8055] token_budget
+rep3 exit=0 seconds=25
+rep3 1c5aeeb52a5e5a3d1388214d0e1a56c1686b8efc73bb0dd349ee338c21a606cb [504, 2988, 288, 260, 8345, 476, 34, 8055] token_budget

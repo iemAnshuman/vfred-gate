@@ -1,0 +1,8 @@
+# cross-build.sh
+riscv64-linux-gnu-gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0
+rvv10 ok
+11711d755e94260f53bb42c564cbc4dda2fdff39d211dd2b74531c0fc7d4f0c4  ~/.cache/vfg-rvv-tmp/runner-rvv10-cross
+     17 march=rv64gcv_zfh_zvfh_zicbop_zihintpause
+scalar ok
+2f8e40bab3668a6d84e5378d00326cf41bb1aeaa97d37f67d01222d7eb020b0f  ~/.cache/vfg-rvv-tmp/runner-scalar-cross
+     17 march=rv64gc

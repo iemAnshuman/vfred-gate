@@ -1,0 +1,140 @@
+{
+  "model": {
+    "vocab_size": 49152,
+    "chat_template": "{% for message in messages %}{% if loop.first and messages[0]['role'] != 'system' %}{{ '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n' }}{% endif %}{{'<|im_start|>' + message['role'] + '\n' + message['content'] + '<|im_end|>' + '\n'}}{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\n' }}{% endif %}",
+    "chat_template_sha256": "872be49dbb638044ad01b60388f48d469ff2980e5f0dccdc22ec907db54d0788",
+    "model_sha256": "48ab3034d0dd401fbc721eb1df3217902fee7dab9078992d66431f09b7750201",
+    "backend": "cpu",
+    "diagnostic_build": true
+  },
+  "case_id": "runner-test",
+  "mode": "free_run",
+  "generated_text": "The answer to the equation \"2 plus",
+  "prompt_tokens": [
+    1,
+    4093,
+    198,
+    1780,
+    314,
+    827,
+    8055,
+    827,
+    47,
+    2,
+    198,
+    1,
+    520,
+    9531,
+    198
+  ],
+  "forced_tokens": [],
+  "selected_tokens": [
+    504,
+    2988,
+    288,
+    260,
+    8345,
+    476,
+    34,
+    8055
+  ],
+  "stop_reason": "token_budget",
+  "steps": [
+    {
+      "step": 0,
+      "history_sha256": "80c51097954069d5c1b4881fe2537baa624eab5c86216500842f438db8071a94",
+      "selected_token": 504,
+      "offset_bytes": 0,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 1,
+      "history_sha256": "017c663069703a460d9abc6ee0d6986b360479783ce4346a5225f88516078aae",
+      "selected_token": 2988,
+      "offset_bytes": 196608,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 2,
+      "history_sha256": "f548cb0cfd70733800a58432a6432271677c725228dcac0b3655c93eb6b6dc8c",
+      "selected_token": 288,
+      "offset_bytes": 393216,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 3,
+      "history_sha256": "f15649c958f7c8dbeabcf445c21143c010a36314fdfb5969d1b7160ba7bfff69",
+      "selected_token": 260,
+      "offset_bytes": 589824,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 4,
+      "history_sha256": "9c9a5649201976250f9e344ef2fb66a99b69aea17a960ad5e595a28a40712f71",
+      "selected_token": 8345,
+      "offset_bytes": 786432,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 5,
+      "history_sha256": "d43501e2d3fddd5c684ca8d7ae2a70ada788fe4fd393af57b4ebbbeec18843ee",
+      "selected_token": 476,
+      "offset_bytes": 983040,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 6,
+      "history_sha256": "8d8741a29467e490700a6316c665bb97fafd0c01309997ab83b9e476ca2cbf6b",
+      "selected_token": 34,
+      "offset_bytes": 1179648,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    },
+    {
+      "step": 7,
+      "history_sha256": "e93c45d86b405ff57868ce6942e2dd9e694611ca60f15c356f99e54ddc445963",
+      "selected_token": 8055,
+      "offset_bytes": 1376256,
+      "shape": [
+        49152
+      ],
+      "dtype": "<f4"
+    }
+  ],
+  "logits_file": "logits.f32",
+  "logits_sha256": "1c5aeeb52a5e5a3d1388214d0e1a56c1686b8efc73bb0dd349ee338c21a606cb",
+  "logits_shape": [
+    8,
+    49152
+  ],
+  "injection_count": 0,
+  "load_seconds": 0.847423457,
+  "prefill_seconds": 11.426666267,
+  "generation_seconds": 5.497160984,
+  "capture_events": 0,
+  "context": 512,
+  "threads": 1,
+  "kv_type": "f32",
+  "schema_version": 1,
+  "complete": true
+}

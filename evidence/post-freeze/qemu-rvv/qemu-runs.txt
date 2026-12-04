@@ -1,0 +1,8 @@
+qemu-riscv64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)
+qemu-rvv10-rep1 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=71
+qemu-rvv10-rep2 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=69
+qemu-rvv10-rep3 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=256,elen=64,zfh=true,x-zvfh=true exit=0 seconds=71
+qemu-rvv10-novector bin=runner-rvv10-cross cpu=rv64,v=false exit=132 seconds=3
+qemu-rvv10-vlen128 bin=runner-rvv10-cross cpu=rv64,v=true,vlen=128,elen=64,zfh=true,x-zvfh=true exit=0 seconds=89
+qemu-scalar-cross bin=runner-scalar-cross cpu=rv64,v=false exit=0 seconds=21
+qemu-scalar-board-binary bin=runner-scalar cpu=rv64,v=false exit=0 seconds=21
