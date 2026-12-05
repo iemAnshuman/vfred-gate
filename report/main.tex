@@ -158,7 +158,7 @@ The user gives a model and two builds. VFRED-Gate compiles both and runs the sam
     \item \textbf{explain}: finds the first differing layer and operator with teacher-forced replay and tensor capture.
     \item \textbf{verify}: recomputes a verdict from a saved bundle, with no model run.
     \item \textbf{legality label}: tests a differing \code{MUL\_MAT} against a worst-case rounding bound.
-    \item \textbf{research tools}: an ELF/DWARF scanner for RVV reduction instructions, a legal-tree envelope (the range of sums that legal addition trees can give), canary selection, and a ddmin search for a minimal set of source files that need strict flags (selective hardening).
+    \item \textbf{research tools}: an ELF/DWARF scanner for RVV reduction instructions, a legal-tree envelope (the range of sums that legal addition trees can give), canary selection, and a ddmin (delta debugging) search~\cite{ddmin} for a minimal set of source files that need strict flags (selective hardening).
 \end{itemize}
 
 \chapter{Design}
@@ -258,7 +258,7 @@ T-Head vector kernels on, \code{sven1}, Q4\_K\_M & 3/8 & First \code{MUL\_MAT} t
 \end{tabularx}
 \end{table}
 
-When we compare default builds across machines, \code{Qcur-0} is the first tensor that differs on x86, on ARM Linux and on the scalar RISC-V build. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one reproduces exactly the 960 \code{Qcur-0} values that its own platform computed. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a valid rounding of the same products. The Q8\_0 kernel alone does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
+We captured every tensor of one prompt on each machine with default builds. The first three tensors are identical on every platform, and \code{Qcur-0} is the first tensor whose values differ between x86, ARM Linux and the scalar RISC-V build. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one reproduces exactly the 960 \code{Qcur-0} values that its own platform computed. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a valid rounding of the same products. The Q8\_0 kernel alone does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
 
 \section{RISC-V Vector Reductions}
 \textbf{Reductions on the board.} On \code{sven0} (RVV 0.7.1) we summed 20,000 random arrays. The ordered reduction matched the scalar sum every time. The unordered one gave a different sum for 13,269 arrays, with the same output over five repeated runs. We also kept 300 small arrays with their results, and every unordered result among them is inside our legal-tree envelope.
@@ -276,7 +276,7 @@ We track research claims in a fixed 100-point ledger. Every item points to hashe
 
 \chapter{Limitations and Future Enhancements}
 \begin{itemize}
-    \item One model family only: SmolLM2-360M in Q8\_0 and Q4\_K\_M. Most comparisons used 16 prompts, and the T-Head board run used 8. We did not test other models.
+    \item One model family only: SmolLM2-360M in Q8\_0 and Q4\_K\_M. Most comparisons used 16 prompts, and the T-Head board run used 8.
     \item CPU backends only, with one sequence and one thread. We did not test GPU backends or batched serving.
     \item On real builds, localisation stops at the ggml operator. Only the small test program was traced down to one instruction.
     \item Every RVV 1.0 run was in QEMU, which gave the same result for both reductions. We have not seen the difference on RVV 1.0 hardware.
