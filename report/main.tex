@@ -95,7 +95,7 @@ People rerun the same inference job after they change the llama.cpp version, the
     \item find the first token step, layer and ggml operator that differ;
     \item keep every raw logit and the build identities in a bundle that can be checked later;
     \item build each side from a release tag, a commit or a local checkout, with a cache keyed by source, flags, compiler and platform;
-    \item compare two machines when both builds cannot run on one.
+    \item compare builds on two machines when they cannot both run on one machine.
 \end{enumerate}
 It needs Python 3.11.4 or later, CMake 3.20 or later, Ninja and a C/C++17 compiler. It runs on macOS and Linux (x86-64, arm64, riscv64) and covers the CPU backend only.
 
@@ -103,7 +103,7 @@ It needs Python 3.11.4 or later, CMake 3.20 or later, Ninja and a C/C++17 compil
 Build a tool that tells whether two llama.cpp builds give the same greedy output for a model, and points to where they first differ. Use it to measure how often ordinary build changes alter output, and why. Most of the research is on RISC-V vector reductions.
 
 \section{Sub-Objectives}
-The synopsis set six research questions and stated, for each, which result would answer it with no. Table~\ref{tab:objectives} gives the outcomes.
+The synopsis set six research questions, and for each one it stated in advance what result would mean the answer is no. Table~\ref{tab:objectives} gives the outcomes.
 
 \begin{table}[h]
 \centering\small
@@ -158,7 +158,7 @@ The user gives a model and two builds. VFRED-Gate compiles both and runs the sam
     \item \textbf{explain}: finds the first differing layer and operator with teacher-forced replay and tensor capture.
     \item \textbf{verify}: recomputes a verdict from a saved bundle, with no model run.
     \item \textbf{legality label}: tests a differing \code{MUL\_MAT} against a worst-case rounding bound.
-    \item \textbf{research tools}: an ELF/DWARF scanner for RVV reduction instructions, a legal-tree envelope, canary selection and a ddmin search for selective hardening.
+    \item \textbf{research tools}: an ELF/DWARF scanner for RVV reduction instructions, a legal-tree envelope (the range of sums that legal addition trees can give), canary selection, and a ddmin search for a minimal set of source files that need strict flags (selective hardening).
 \end{itemize}
 
 \chapter{Design}
@@ -174,7 +174,7 @@ Figure~\ref{fig:arch} shows one comparison. Each llama.cpp build gets a small C+
 \node[box, right=of src] (build) {Build cache\\(source, flags, compiler)};
 \node[box, right=of build] (run) {Runner $\times$ prompts\\$\times$ repetitions};
 \node[box, right=of run] (verdict) {Contract\\$\rightarrow$ verdict};
-\node[box, below=of verdict] (bundle) {Sealed bundle\\(logits, hashes)};
+\node[box, below=of verdict] (bundle) {Hashed bundle\\(logits, hashes)};
 \node[box, below=of run] (explain) {Replay + capture\\(after FAIL)};
 \node[box, below=of build] (report) {Summary JSON\\HTML report};
 \draw[arr] (src) -- (build);
@@ -214,7 +214,7 @@ We use the CPU backend with one thread, batch size 1, an F32 KV cache and greedy
 For a release, the controller downloads the archive and records its hash the first time. Before every build it checks that hash and compares the unpacked source with the archive. For a local checkout it records the HEAD commit plus hashes of uncommitted changes and untracked files. The cache key holds this source identity along with the flags, CMake options, compiler version and platform. A new toolchain therefore gets a new cache entry.
 
 \section{Replay and Localisation}
-After a FAIL, both builds replay the first failing prompt with the baseline's tokens. The controller grabs tensors through llama.cpp's evaluation callback and compares them in graph order. It reports the first differing layer and ggml operator, the largest absolute error and the distance in ULPs. If the graphs have different shapes, it says ``not aligned'' and gives only the token step.
+After a FAIL, both builds replay the first failing prompt with the baseline's tokens. The controller grabs tensors through llama.cpp's evaluation callback and compares them in graph order. It reports the first differing layer and ggml operator, the largest absolute error and the distance in units in the last place (ULPs). If the graphs have different shapes, it says ``not aligned'' and gives only the token step.
 
 \section{Legality Label}
 When the first differing op is a \code{MUL\_MAT} with an F32 or Q8\_0 weight, the tool reads that weight from the GGUF file. It then tests both outputs against a worst-case rounding bound for the dot product, which covers summation order, fused multiply-add and rounding of the activation. The label is \code{inside\_envelope}, \code{outside\_envelope} or \code{not\_assessed}. \code{outside\_envelope} means the difference is larger than the bound.
@@ -265,7 +265,7 @@ When we compare default builds across machines, \code{Qcur-0} is the first tenso
 
 \textbf{Single-instruction patch.} Each reduction instruction appears once in the test binary, and each runs 170,839 times per test run. We changed one byte to turn the unordered instruction into the ordered one, and all 13,269 differences disappeared. The reverse patch left the ordered path matching the scalar sum on only 6,731 arrays, which is $20{,}000 - 13{,}269$. QEMU gave the same result for both instructions on all 20,000 arrays, so QEMU does not show this effect.
 
-\textbf{Full model with RVV 1.0 kernels.} We cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options. The binary has 10,538 vector instructions, 34 of them \code{vfredusum.vs} and 3 \code{vfwredusum.vs}. Under QEMU 8.2.2 with 256-bit vectors, the Q8\_0 model finished, each chosen token was the largest logit at its step, and three runs gave identical logits. We then turned the vector unit off and left Zfh (half-precision floating point) on. The same binary stopped with an illegal-instruction signal at its first vector instruction, a \code{vsetvli} in \code{ggml\_cpu\_init}.
+\textbf{Full model with RVV 1.0 kernels.} We cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options. The binary has 10,538 vector instructions, 34 of them \code{vfredusum.vs} and 3 \code{vfwredusum.vs}. Under QEMU 8.2.2 with 256-bit vectors, the Q8\_0 model finished, each chosen token was the largest logit at its step, and three runs gave identical logits. To check that the binary really uses the vector unit, we then turned the vector unit off and left Zfh (half-precision floating point) on. The same binary stopped with an illegal-instruction signal at its first vector instruction, a \code{vsetvli} in \code{ggml\_cpu\_init}.
 
 On the test prompt the RVV 1.0 build picked a different first token than the scalar build. With 128-bit instead of 256-bit vectors, the last bits of the logits changed, but the chosen tokens did not. The scalar binary gave identical logits in QEMU and on \code{sven1}. QEMU did not reproduce the reduction difference in our earlier probe, so we do not attribute this token change to unordered reductions. These runs show only that the model executes with RVV 1.0 kernels.
 
