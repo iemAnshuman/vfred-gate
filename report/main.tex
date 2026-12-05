@@ -207,7 +207,7 @@ ERROR & 4 & A build, request or evidence error stops the run \\
 \end{table}
 
 \section{Controlled Execution}
-We use the CPU backend with one thread, batch size 1, an F32 KV cache and greedy selection. Each build runs each prompt three times, each time in a new process. Unless the user overrides them, both sides build with \code{-fno-fast-math -ffp-contract=off} and \code{GGML\_NATIVE=OFF}.
+We use the CPU backend with one thread, batch size 1, an F32 KV cache and greedy selection. Each build runs each prompt three times, each time in a new process. Both sides build with \code{-fno-fast-math -ffp-contract=off} and \code{GGML\_NATIVE=OFF} unless the user overrides these settings.
 
 \chapter{Implementation}
 \section{Builds and Source Identity}
@@ -217,7 +217,7 @@ For a release, the controller downloads the archive and records its hash the fir
 After a FAIL, both builds replay the first failing prompt with the baseline's tokens. The controller grabs tensors through llama.cpp's evaluation callback and compares them in graph order. It reports the first differing layer and ggml operator, the largest absolute error and the distance in units in the last place (ULPs). If the graphs have different shapes, it says ``not aligned'' and gives only the token step.
 
 \section{Legality Label}
-When the first differing op is a \code{MUL\_MAT} with an F32 or Q8\_0 weight, the tool reads that weight from the GGUF file. It then tests both outputs against a worst-case rounding bound for the dot product, which covers summation order, fused multiply-add and rounding of the activation. The label is \code{inside\_envelope}, \code{outside\_envelope} or \code{not\_assessed}. \code{outside\_envelope} means the difference is larger than the bound.
+When the first differing op is a \code{MUL\_MAT} with an F32 or Q8\_0 weight, the tool reads that weight from the GGUF file. It then tests both outputs against a worst-case rounding bound for the dot product, which covers summation order, fused multiply-add and rounding of the activation. The label is \code{inside\_envelope}, \code{outside\_envelope} or \code{not\_assessed}. \code{outside\_envelope} means the difference is larger than this rounding bound, which is separate from the legal-tree envelope of Chapter 5.
 
 \section{RISC-V Probes}
 Our RISC-V boards, Rostam \code{sven0} and \code{sven1}, use T-Head C920 cores, which implement the older RVV 0.7.1 draft. No assembler we had accepted that draft, so we wrote the reduction instructions as raw \code{.word} values and checked them against a scalar sum on 20,000 arrays. We had no RVV 1.0 board. For RVV 1.0 we cross-compiled the full runner with GCC 14 and ran it in QEMU~\cite{qemu}.
@@ -258,12 +258,12 @@ T-Head vector kernels on, \code{sven1}, Q4\_K\_M & 3/8 & First \code{MUL\_MAT} t
 \end{tabularx}
 \end{table}
 
-We captured every tensor of one prompt on each machine with default builds. The first three tensors are identical on every platform, and \code{Qcur-0}, the attention query of layer 0, is the first tensor whose values differ between x86, ARM Linux and the scalar RISC-V build. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one reproduces exactly the 960 \code{Qcur-0} values that its own platform computed. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a valid rounding of the same products. The Q8\_0 kernel alone does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
+We captured every tensor of one prompt on each machine with default builds. The first three tensors are identical on every platform, and \code{Qcur-0}, the attention query of layer 0, is the first tensor whose values differ between x86, ARM Linux and the scalar RISC-V build. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one reproduces exactly the 960 \code{Qcur-0} values that its own platform computed. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a legal floating-point sum of the same products, only added in a different order. The Q8\_0 kernel alone does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
 
 \section{RISC-V Vector Reductions}
 \textbf{Reductions on the board.} On \code{sven0} (RVV 0.7.1) we summed 20,000 random arrays. The ordered reduction matched the scalar sum every time. The unordered one gave a different sum for 13,269 arrays, with the same output over five repeated runs. We also kept 300 small arrays with their results, and every unordered result among them is inside our legal-tree envelope.
 
-\textbf{Single-instruction patch.} Each reduction instruction appears once in the test binary, and each runs 170,839 times per test run. We changed one byte to turn the unordered instruction into the ordered one, and all 13,269 differences disappeared. The reverse patch left the ordered path matching the scalar sum on only 6,731 arrays, which is $20{,}000 - 13{,}269$. QEMU gave the same result for both instructions on all 20,000 arrays, so QEMU does not show this effect.
+\textbf{Single-instruction patch.} Each reduction instruction appears once in the test binary and executes 170,839 times per test run. We changed one byte to turn the unordered instruction into the ordered one, and all 13,269 differences disappeared. The reverse patch left the ordered path matching the scalar sum on only 6,731 arrays, which is $20{,}000 - 13{,}269$. QEMU gave the same result for both instructions on all 20,000 arrays, so QEMU does not show this effect.
 
 \textbf{Full model with RVV 1.0 kernels.} We cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options. The binary has 10,538 vector instructions, 34 of them \code{vfredusum.vs} and 3 \code{vfwredusum.vs}. Under QEMU 8.2.2 with 256-bit vectors, the Q8\_0 model finished, each chosen token was the largest logit at its step, and three runs gave identical logits. To check that the binary really uses the vector unit, we then turned the vector unit off and left Zfh (half-precision floating point) on. The same binary stopped with an illegal-instruction signal at its first vector instruction, a \code{vsetvli} in \code{ggml\_cpu\_init}.
 
