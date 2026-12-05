@@ -158,7 +158,13 @@ The user gives a model and two builds. VFRED-Gate compiles both and runs the sam
     \item \textbf{explain}: finds the first differing layer and operator with teacher-forced replay and tensor capture.
     \item \textbf{verify}: recomputes a verdict from a saved bundle, with no model run.
     \item \textbf{legality label}: tests a differing \code{MUL\_MAT} against a worst-case rounding bound.
-    \item \textbf{research tools}: an ELF/DWARF scanner for RVV reduction instructions, a legal-tree envelope (the range of sums that legal addition trees can give), canary selection (picking a small prompt set that predicts full-suite failures), and a ddmin (delta debugging) search~\cite{ddmin} for a minimal set of source files that need strict flags (selective hardening).
+    \item \textbf{research tools}:
+    \begin{itemize}
+        \item an ELF/DWARF scanner for RVV reduction instructions,
+        \item a legal-tree envelope, the range of sums that legal addition trees can give,
+        \item canary selection, which picks a small prompt set that predicts full-suite failures,
+        \item selective hardening, a ddmin (delta debugging) search~\cite{ddmin} for a minimal set of source files that need strict flags.
+    \end{itemize}
 \end{itemize}
 
 \chapter{Design}
@@ -207,7 +213,7 @@ ERROR & 4 & A build, request or evidence error stops the run \\
 \end{table}
 
 \section{Controlled Execution}
-We use the CPU backend with one thread, batch size 1, an F32 KV cache and greedy selection. Each build runs each prompt three times, each time in a new process. Both sides build with \code{-fno-fast-math -ffp-contract=off} and \code{GGML\_NATIVE=OFF} unless the user overrides these settings.
+We use the CPU backend with one thread, batch size 1, an F32 KV cache and greedy selection. Each build runs every prompt three times, in a new process every time. Both sides build with \code{-fno-fast-math -ffp-contract=off} and \code{GGML\_NATIVE=OFF} unless the user overrides these settings.
 
 \chapter{Implementation}
 \section{Builds and Source Identity}
@@ -217,10 +223,10 @@ For a release, the controller downloads the archive and records its hash the fir
 After a FAIL, both builds replay the first failing prompt with the baseline's tokens. The controller grabs tensors through llama.cpp's evaluation callback and compares them in graph order. It reports the first differing layer and ggml operator, the largest absolute error and the distance in units in the last place (ULPs). If the graphs have different shapes, it says ``not aligned'' and gives only the token step.
 
 \section{Legality Label}
-When the first differing op is a \code{MUL\_MAT} with an F32 or Q8\_0 weight, the tool reads that weight from the GGUF file. It then tests both outputs against a worst-case rounding bound for the dot product, which covers summation order, fused multiply-add and rounding of the activation. The label is \code{inside\_envelope}, \code{outside\_envelope} or \code{not\_assessed}. \code{outside\_envelope} means the difference is larger than this rounding bound, which is separate from the legal-tree envelope of Chapter 5.
+When the first differing op is a \code{MUL\_MAT} with an F32 or Q8\_0 weight, the tool reads that weight from the GGUF file. It then tests both outputs against a worst-case rounding bound for the dot product, which covers summation order, fused multiply-add and rounding of the activation. The label is \code{inside\_envelope}, \code{outside\_envelope} or \code{not\_assessed}. \code{outside\_envelope} means the difference is larger than this rounding bound. This bound is not the legal-tree envelope of Chapter 5.
 
 \section{RISC-V Probes}
-Our RISC-V boards, \code{sven0} and \code{sven1} in the Rostam Slurm cluster, use T-Head C920 cores, which implement the older RVV 0.7.1 draft. No assembler we had accepted that draft, so we wrote the reduction instructions as raw \code{.word} values and checked them against a scalar sum on 20,000 arrays. We had no RVV 1.0 board. For RVV 1.0 we cross-compiled the full runner with GCC 14 and ran it in QEMU~\cite{qemu}.
+Our RISC-V boards, \code{sven0} and \code{sven1} in the Rostam Slurm cluster, use T-Head C920 cores, which implement the older RVV 0.7.1 draft. None of our assemblers accepted that draft, so we wrote the reduction instructions as raw \code{.word} values and checked them against a scalar sum on 20,000 arrays. We had no RVV 1.0 board. For RVV 1.0 we cross-compiled the full runner with GCC 14 and ran it in QEMU~\cite{qemu}.
 
 \section{Testing and Release}
 There are 128 unit, integration and acceptance tests. In the last full run on Linux x86, 105 passed. The other 23 were skipped because they need other hardware or local evidence files. Version 1.0.0 went out on 21 November 2026 on PyPI (\code{pip install vfred-gate}) and GitHub.
