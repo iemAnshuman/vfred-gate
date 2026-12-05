@@ -66,11 +66,11 @@
 \pagenumbering{roman}
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Two builds of an inference engine can give different text for the same model and prompt. Floating-point addition is not associative, so two correct kernels that add the same numbers in a different order get slightly different logits. Greedy decoding takes the largest logit. When the top two logits are close, a tiny change can pick a different token. RISC-V Vector 1.0 allows this by design: its unordered reduction \code{vfredusum.vs} may use any legal addition tree.
+Two builds of an inference engine can give different text for the same model and prompt. Floating-point addition is not associative, so two correct kernels that add the same numbers in a different order get slightly different logits. Greedy decoding takes the largest logit. When the top two logits are close, a tiny change can make it select a different token. RISC-V Vector 1.0 permits such differences, because its unordered reduction \code{vfredusum.vs} may use any legal addition tree.
 
-We built VFRED-Gate, a command-line tool that compares two llama.cpp builds on one GGUF model. It prints PASS, FAIL, INCONCLUSIVE or ERROR and exits with a different code for each. After a FAIL it feeds the baseline's tokens to the candidate and finds the first token step that differs. If the two graphs line up, it also names the layer and the ggml operator. Logits, requests and build identities go into a hashed bundle, so anyone can check the verdict later without running the model again. Version 1.0.0 is on PyPI.
+We built VFRED-Gate, a command-line tool that compares two llama.cpp builds on one GGUF model. It prints PASS, FAIL, INCONCLUSIVE or ERROR and exits with a different code for each. After a FAIL it feeds the baseline's tokens to the candidate and finds the first token step that differs. If the two graphs line up, it also names the layer and the ggml operator. A hashed bundle stores the logits, the requests and the build identities, so anyone can check the verdict later without running the model again. Version 1.0.0 is on PyPI.
 
-With the same llama.cpp commit, model and flags, macOS and Linux gave different answers for 6 of 16 prompts. The compiler's default CPU target made ggml pick a different Q8\_0 matrix kernel. Adding \code{-ffp-contract=fast} changed 4 of 16 answers. AVX-512 on an Intel Xeon changed 5 of 16, and ggml's T-Head vector kernels on a RISC-V board changed 3 of 8. On RVV 0.7.1 hardware the ordered and unordered reductions disagreed on 13,269 of 20,000 random arrays, and a one-byte patch to the instruction removed every one of those differences. The research ledger stands at 75 of 100 points. The report lists the claims we could not support.
+With the same llama.cpp commit, model and compiler flags, macOS and Linux gave different answers for 6 of 16 prompts. The compiler's default CPU target made ggml pick a different Q8\_0 matrix kernel. Adding \code{-ffp-contract=fast} changed 4 of 16 answers. AVX-512 on an Intel Xeon changed 5 of 16, and ggml's T-Head vector kernels on a RISC-V board changed 3 of 8. On RVV 0.7.1 hardware the ordered and unordered reductions disagreed on 13,269 of 20,000 random arrays, and a one-byte patch to the instruction removed every one of those differences. The research ledger stands at 75 of 100 points. The report lists the claims we could not support.
 
 \clearpage
 \tableofcontents
@@ -81,11 +81,11 @@ With the same llama.cpp commit, model and flags, macOS and Linux gave different 
 
 \chapter{Introduction}
 \section{Background}
-llama.cpp runs large language models on ordinary CPUs~\cite{llamacpp}. Its tensor library, ggml, has hand-written kernels for x86 AVX2 and AVX-512, Arm NEON and RISC-V vectors. So a new release, a compiler flag or a different machine can change which kernels run.
+llama.cpp runs large language models on ordinary CPUs~\cite{llamacpp}. Its tensor library, ggml, has hand-written kernels for x86 AVX2 and AVX-512, Arm NEON and RISC-V vectors. So the kernels that run can change with a new release, a compiler flag or a new machine.
 
-In greedy decoding the model takes the token with the largest logit and feeds it back in for the next step. If two kernels add in a different order, the last bits of the logits can change. When the top logits are close, two builds that are both correct can pick different tokens, and from there the texts drift apart.
+In greedy decoding the model takes the token with the largest logit and feeds it back in for the next step. If two kernels add in a different order, the last bits of the logits can change. When the top logits are close, two builds that are both correct can pick different tokens. Every later step then starts from a different token, so the rest of the text also differs.
 
-RISC-V Vector (RVV) 1.0 writes this freedom into the specification~\cite{rvv}. The ordered reduction \code{vfredosum.vs} adds the elements one after another. The unordered \code{vfredusum.vs} may use any legal binary tree, so two chips can both follow the specification and return different sums. We started in September 2026 with one question: does that freedom change LLM output? The tool we wrote to answer it, VFRED-Gate~\cite{vfg}, now compares llama.cpp builds in general.
+The RISC-V Vector (RVV) 1.0 specification allows this~\cite{rvv}. The ordered reduction \code{vfredosum.vs} adds the elements one after another. The unordered \code{vfredusum.vs} may use any legal binary tree, so two chips can both follow the specification and return different sums. We started in September 2026 to find out whether this changes LLM output. VFRED-Gate~\cite{vfg} began as the tool for that study and now compares any two llama.cpp builds.
 
 \section{Requirement Analysis}
 People rerun the same inference job after they change the llama.cpp version, the compiler, the flags, the CMake options or the hardware. They should be able to see quickly whether the output changed. The tool must:
@@ -146,10 +146,10 @@ Deterministic execution modes & Remove variation, at a cost on every reduction \
 \end{table}
 
 \section{Motivation}
-A logit difference of $10^{-7}$ usually leaves the token alone. When it does flip a token, each run feeds a different token back into the model, and by the end the two texts say nothing about where they split. So VFRED-Gate feeds one build's tokens into the other (teacher forcing) and compares them step by step. Tensor capture then finds the first operator that differs.
+A logit difference of $10^{-7}$ may not change the selected token. If it does, each run feeds a different token back into the model, and the final texts no longer show the step where they first differed. So VFRED-Gate feeds one build's tokens into the other (teacher forcing) and compares them step by step. Tensor capture then finds the first operator that differs.
 
 \section{Proposed System}
-The user gives a model and two builds. VFRED-Gate compiles both, runs the same prompts several times in fresh processes, applies the contract and writes everything to a run folder. If the verdict is FAIL, it runs the first failing prompt again with tensor capture on.
+The user gives a model and two builds. VFRED-Gate compiles both and runs the same prompts several times, each in a fresh process. It then applies the contract and writes the results to a run folder. If the verdict is FAIL, it runs the first failing prompt again with tensor capture on.
 
 \section{Modules}
 \begin{itemize}
@@ -258,16 +258,16 @@ T-Head vector kernels on, \code{sven1}, Q4\_K\_M & 3/8 & First \code{MUL\_MAT} t
 \end{tabularx}
 \end{table}
 
-Across machines with default builds, the first tensor to differ is \code{Qcur-0}, on x86, on ARM Linux and on the scalar RISC-V build alike. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one gives exactly the 960 \code{Qcur-0} values of its own platform. They add the same integer block sums, just in a different floating-point order and with or without fused multiply-add. Every result is a valid rounding of the same products. The Q8\_0 kernel does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
+Across machines with default builds, the first tensor to differ on x86, ARM Linux and the scalar RISC-V build is \code{Qcur-0}. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one gives exactly the 960 \code{Qcur-0} values of its own platform. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a valid rounding of the same products. The Q8\_0 kernel does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
 
 \section{RISC-V Vector Reductions}
-\textbf{Reductions on the board.} On \code{sven0} (RVV 0.7.1) we summed 20,000 random arrays. The ordered reduction matched the scalar sum every time. The unordered one gave a different sum for 13,269 arrays, with the same output over five repeated runs. We also kept 300 small arrays with their results, and every unordered result among them sits inside our legal-tree envelope.
+\textbf{Reductions on the board.} On \code{sven0} (RVV 0.7.1) we summed 20,000 random arrays. The ordered reduction matched the scalar sum every time. The unordered one gave a different sum for 13,269 arrays, with the same output over five repeated runs. We also kept 300 small arrays with their results, and every unordered result among them is inside our legal-tree envelope.
 
-\textbf{Single-instruction patch.} Each reduction instruction appears once in the test binary, and each runs 170,839 times per test run. We changed one byte to turn the unordered instruction into the ordered one, and all 13,269 differences went away. The reverse patch left the ordered path matching the scalar sum on only 6,731 arrays, which is $20{,}000 - 13{,}269$. QEMU gave the same result for both instructions on all 20,000 arrays, so emulation hides this effect.
+\textbf{Single-instruction patch.} Each reduction instruction appears once in the test binary, and each runs 170,839 times per test run. We changed one byte to turn the unordered instruction into the ordered one, and all 13,269 differences disappeared. The reverse patch left the ordered path matching the scalar sum on only 6,731 arrays, which is $20{,}000 - 13{,}269$. QEMU gave the same result for both instructions on all 20,000 arrays, so emulation hides this effect.
 
 \textbf{Full model with RVV 1.0 kernels.} We cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options. The binary has 10,538 vector instructions, 34 of them \code{vfredusum.vs} and 3 \code{vfwredusum.vs}. Under QEMU 8.2.2 with 256-bit vectors, the Q8\_0 model finished, each chosen token was the largest logit at its step, and three runs gave identical logits. We then turned the vector unit off and left Zfh on. The same binary died with an illegal-instruction signal at its first vector instruction, a \code{vsetvli} in \code{ggml\_cpu\_init}.
 
-On the test prompt the RVV 1.0 build picked a different first token than the scalar build. At 128-bit vectors the last bits of the logits moved, but the tokens stayed the same. The scalar binary gave identical logits in QEMU and on \code{sven1}. Keep in mind that QEMU gave one answer for both reductions in the earlier test. These runs tell us the model works on RVV 1.0 code. They say nothing about how a real RVV 1.0 chip would behave.
+On the test prompt the RVV 1.0 build picked a different first token than the scalar build. At 128-bit vectors the last bits of the logits moved, but the tokens stayed the same. The scalar binary gave identical logits in QEMU and on \code{sven1}. In the earlier probe, QEMU gave the same result for both reductions, so these runs show that the model runs on RVV 1.0 code. They are not evidence of how an RVV 1.0 chip behaves.
 
 \textbf{Canary prompts and selective hardening.} We fixed the canary selection rule before we looked at the holdout set. The 10 prompts it picked caught all 5 failures of the \code{-ffp-contract=fast} build in that set (recall 1.0, Wilson 95\% interval 0.566 to 1.0, precision 0.5). A ddmin search~\cite{ddmin} cut 9 candidate source files down to one, \code{ggml-cpu/ops.cpp}. Strict flags on that one file gave bit-identical output on 32 prompts over 320 runs.
 
@@ -285,7 +285,7 @@ We track research claims in a fixed 100-point ledger. Every item points to hashe
 Next steps: test on an RVV 1.0 board, support a second inference runtime (objective O6) and extend the rounding bound to K-quant weights. We also want to propose a CI job to the llama.cpp maintainers that runs \code{vfg compare} on pull requests that touch CPU kernels.
 
 \chapter{Conclusion}
-Ordinary build changes altered 4 to 6 of 16 greedy answers on a small model, and 3 of 8 on the RISC-V board. The causes we measured were kernel choice and summation order. None of these differences proves a bug in either build. On the RVV 0.7.1 board, swapping the reduction instruction removed the differences, and all 300 saved cases fell inside the legal-tree envelope. VFRED-Gate turns this check into one command with a CI exit code, a pointer to the first difference and evidence that others can verify. It is open source under the MIT licence~\cite{vfg}.
+Ordinary build changes altered 4 to 6 of 16 greedy answers on a small model, and 3 of 8 on the RISC-V board. The causes we measured were kernel choice and summation order. None of these differences proves a bug in either build. On the RVV 0.7.1 board, swapping the reduction instruction removed the differences, and all 300 saved cases fell inside the legal-tree envelope. With VFRED-Gate, one command gives the verdict as a CI exit code, finds the first difference and saves the evidence for others to check. The tool is open source under the MIT licence~\cite{vfg}.
 
 \renewcommand{\bibname}{References}
 \begin{thebibliography}{9}
