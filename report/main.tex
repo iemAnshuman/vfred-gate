@@ -103,7 +103,7 @@ It needs Python 3.11.4 or later, CMake 3.20 or later, Ninja and a C/C++17 compil
 Build a tool that tells whether two llama.cpp builds give the same greedy output for a model, and points to where they first differ. Use it to measure how often ordinary build changes alter output, and why. Most of the research is on RISC-V vector reductions.
 
 \section{Sub-Objectives}
-The synopsis set six research questions, each with a result that would count as a no. Table~\ref{tab:objectives} gives the outcomes.
+The synopsis set six research questions and stated, for each, which result would answer it with no. Table~\ref{tab:objectives} gives the outcomes.
 
 \begin{table}[h]
 \centering\small
@@ -149,7 +149,7 @@ Deterministic execution modes & Remove variation, at a cost on every reduction \
 A logit difference of $10^{-7}$ may not change the selected token. If it does, the output alone does not show which operator caused the change. VFRED-Gate feeds one build's tokens into the other (teacher forcing) and compares the two step by step. Tensor capture then finds the first operator that differs.
 
 \section{Proposed System}
-The user gives a model and two builds. VFRED-Gate compiles both and runs the same prompts several times, each in a fresh process. It then applies the contract and writes the results to a run folder. If the verdict is FAIL, it runs the first failing prompt again with tensor capture on.
+The user gives a model and two builds. VFRED-Gate compiles both and runs the same prompts several times, each in a fresh process. It then checks the results against the chosen contract (Section~\ref{sec:contracts}) and writes them to a run folder. If the verdict is FAIL, it runs the first failing prompt again with tensor capture on.
 
 \section{Modules}
 \begin{itemize}
@@ -188,7 +188,7 @@ Figure~\ref{fig:arch} shows one comparison. Each llama.cpp build gets a small C+
 \caption{Data flow of \code{vfg compare}}\label{fig:arch}
 \end{figure}
 
-\section{Contracts and Verdicts}
+\section{Contracts and Verdicts}\label{sec:contracts}
 The default contract, \code{decision}, checks the token picked at every teacher-forced step and the final text. \code{bit} wants identical logits. \code{sequence} looks at the text only. Table~\ref{tab:verdicts} lists the verdicts.
 
 \begin{table}[h]
@@ -258,7 +258,7 @@ T-Head vector kernels on, \code{sven1}, Q4\_K\_M & 3/8 & First \code{MUL\_MAT} t
 \end{tabularx}
 \end{table}
 
-Across machines with default builds, the first tensor to differ on x86, ARM Linux and the scalar RISC-V build is \code{Qcur-0}. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one gives exactly the 960 \code{Qcur-0} values of its own platform. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a valid rounding of the same products. The Q8\_0 kernel alone does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
+When we compare default builds across machines, \code{Qcur-0} is the first tensor that differs on x86, on ARM Linux and on the scalar RISC-V build. We rewrote the generic scalar, AVX2 and NEON Q8\_0 dot-product kernels in numpy. Each one reproduces exactly the 960 \code{Qcur-0} values that its own platform computed. The kernels add the same integer block sums in a different floating-point order, some with fused multiply-add and some without. Every result is a valid rounding of the same products. The Q8\_0 kernel alone does not explain every changed token. Other kernels, such as the F32 attention dot product on x86, add more differences further into the model.
 
 \section{RISC-V Vector Reductions}
 \textbf{Reductions on the board.} On \code{sven0} (RVV 0.7.1) we summed 20,000 random arrays. The ordered reduction matched the scalar sum every time. The unordered one gave a different sum for 13,269 arrays, with the same output over five repeated runs. We also kept 300 small arrays with their results, and every unordered result among them is inside our legal-tree envelope.
@@ -267,12 +267,12 @@ Across machines with default builds, the first tensor to differ on x86, ARM Linu
 
 \textbf{Full model with RVV 1.0 kernels.} We cross-compiled the runner with GCC 14 and ggml's default RVV 1.0 options. The binary has 10,538 vector instructions, 34 of them \code{vfredusum.vs} and 3 \code{vfwredusum.vs}. Under QEMU 8.2.2 with 256-bit vectors, the Q8\_0 model finished, each chosen token was the largest logit at its step, and three runs gave identical logits. We then turned the vector unit off and left Zfh (half-precision floating point) on. The same binary stopped with an illegal-instruction signal at its first vector instruction, a \code{vsetvli} in \code{ggml\_cpu\_init}.
 
-On the test prompt the RVV 1.0 build picked a different first token than the scalar build. With 128-bit instead of 256-bit vectors, the last bits of the logits changed, but the chosen tokens did not. The scalar binary gave identical logits in QEMU and on \code{sven1}. QEMU did not reproduce the reduction difference in our earlier probe, so these runs show only that the model executes with RVV 1.0 kernels.
+On the test prompt the RVV 1.0 build picked a different first token than the scalar build. With 128-bit instead of 256-bit vectors, the last bits of the logits changed, but the chosen tokens did not. The scalar binary gave identical logits in QEMU and on \code{sven1}. QEMU did not reproduce the reduction difference in our earlier probe, so we do not attribute this token change to unordered reductions. These runs show only that the model executes with RVV 1.0 kernels.
 
 \textbf{Canary prompts and selective hardening.} We fixed the canary selection rule before we looked at the holdout set. The 10 prompts it picked caught all 5 failures of the \code{-ffp-contract=fast} build in that set (recall 1.0, Wilson 95\% interval 0.566 to 1.0, precision 0.5). A ddmin search~\cite{ddmin} cut 9 candidate source files down to one, \code{ggml-cpu/ops.cpp}. Strict flags on that one file gave bit-identical output on 32 prompts over 320 runs.
 
 \section{Research Ledger}\label{sec:ledger}
-We track research claims in a fixed 100-point ledger. Every item points to hashed evidence files that a script can recheck. The frozen ledger gives 75 points, for the engineering work, the board reduction test, the canary study, the legal envelope and the hardening search. Still open: full-model RVV execution (3 points), the instruction-level mechanism (4), model-level attribution (8), a second conforming implementation (4), RVV cost (4) and outside review (2). ADR 0004, an architecture decision record in the repository, proposes the QEMU run and the one-byte patch as evidence for the first two. These points count only if the project owner accepts it.
+We track research claims in a fixed 100-point ledger. Every item points to hashed evidence files that a script can recheck. The frozen ledger gives 75 points, for the engineering work, the board reduction test, the canary study, the legal envelope and the hardening search. Still open: full-model RVV execution (3 points), the instruction-level mechanism (4), model-level attribution (8), a second conforming implementation (4), RVV cost (4) and outside review (2). ADR 0004, an architecture decision record in the repository, proposes the QEMU run and the one-byte patch as evidence for the first two. These points count only if the project owner accepts ADR 0004.
 
 \chapter{Limitations and Future Enhancements}
 \begin{itemize}
